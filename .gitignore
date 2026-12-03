@@ -1,0 +1,15 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.ipynb_checkpoints/
+.pytest_cache/
+# Data and outputs stay local (competition data may not be redistributed)
+data/*
+!data/README.md
+artifacts/*
+!artifacts/README.md
+submissions/*
+!submissions/README.md
+*.zip

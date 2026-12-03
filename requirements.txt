@@ -1,0 +1,12 @@
+# Core (installed by setup.sh). Heavy GPU work (torch, transformers, vLLM) runs on Kaggle, not the Mac.
+numpy
+pandas
+scikit-learn
+scipy
+matplotlib
+tqdm
+pydantic
+python-dotenv
+anthropic
+streamlit
+pytest
