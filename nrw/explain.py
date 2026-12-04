@@ -61,7 +61,9 @@ SYSTEM_PROMPT = (
     "Input: one queue item as JSON. Rules: use only numbers that appear in the JSON, copied exactly; cite the field "
     "names you rely on in brackets; say 'suspected loss', 'needs verification' or 'unusual pattern'; never claim a "
     "leak is confirmed and never mention theft, fraud or illegal use; the system only suggests, a human coordinator "
-    "decides and assigns crews; mention review_required and any caveat about stale or missing data.")
+    "decides and assigns crews; mention review_required and any caveat about stale or missing data. data_as_of only lists the latest record "
+    "of each kind; it does not mean a feed is late - only the caveats say whether data is stale. Plain text, no "
+    "markdown.")
 
 _cache: dict[tuple[str, str], tuple[str, str]] = {}
 
@@ -279,18 +281,19 @@ def llm_text(item, settings, client=None) -> tuple[str, str]:
     try:
         if client is None:
             import anthropic
-            client = anthropic.Anthropic(api_key=key, timeout=8.0, max_retries=0)
-        msg = client.messages.create(model=settings.llm_model, max_tokens=400, system=SYSTEM_PROMPT,
+            client = anthropic.Anthropic(api_key=key, timeout=20.0, max_retries=0)
+        # Claude Haiku 5.5 thinks by default (effort "medium"); low effort keeps the note quick and cheap, and
+        # max_tokens leaves room for the answer after the thinking (a small cap returned thinking only).
+        msg = client.messages.create(model=settings.llm_model, max_tokens=2000, system=SYSTEM_PROMPT,
+                                     output_config={"effort": "low"},
                                      messages=[{"role": "user", "content": payload}])
         text = "".join(getattr(b, "text", "") for b in msg.content if getattr(b, "type", "text") == "text").strip()
     except Exception:
         _log("error")
         return template, "template"
     if not text or not number_guard(text, item) or any(w in text.lower() for w in BANNED_WORDS):
-        _log("rejected")
-        out = (template, "template")
-    else:
-        _log("ok")
-        out = (text, "llm")
-    _cache[ck] = out
-    return out
+        _log("empty" if not text else "rejected")
+        return template, "template"   # not cached: the next click tries again
+    _log("ok")
+    _cache[ck] = (text, "llm")
+    return _cache[ck]

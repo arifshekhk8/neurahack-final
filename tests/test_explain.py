@@ -130,3 +130,24 @@ def test_banglish_alert(gul, result):
         assert not any("ঀ" <= ch <= "৿" for ch in txt)          # Latin letters only
         assert not [w for w in explain.BANNED_WORDS if w in txt.lower()]
         assert explain.number_guard(txt, it)                               # every number comes from the item
+
+
+def test_llm_request_uses_low_effort_and_room_to_answer(gul, settings):
+    """Haiku 5.5 thinks by default; with a small max_tokens it spent everything on thinking and returned no text."""
+    seen = {}
+    msg = SimpleNamespace(content=[SimpleNamespace(type="text", text="Suspected loss at 21.5 kL/h [night_flow_kl_h].")],
+                          stop_reason="end_turn")
+    client = SimpleNamespace(messages=SimpleNamespace(create=lambda **kw: seen.update(kw) or msg))
+    on = dataclasses.replace(settings, llm_enabled=True)
+    assert explain.llm_text(gul.model_copy(update={"rank": 6}), on, client=client)[1] == "llm"
+    assert seen["output_config"] == {"effort": "low"} and seen["max_tokens"] >= 2000
+
+
+def test_failed_llm_reply_is_not_cached(gul, settings):
+    """A thinking-only (empty) reply falls back to the template, and the next click tries Claude again."""
+    on = dataclasses.replace(settings, llm_enabled=True)
+    it = gul.model_copy(update={"rank": 7})
+    empty = SimpleNamespace(content=[SimpleNamespace(type="thinking", thinking="")], stop_reason="max_tokens")
+    bad = SimpleNamespace(messages=SimpleNamespace(create=lambda **kw: empty))
+    assert explain.llm_text(it, on, client=bad)[1] == "template"
+    assert explain.llm_text(it, on, client=_client("Suspected loss: 21.5 kL/h [night_flow_kl_h]."))[1] == "llm"
