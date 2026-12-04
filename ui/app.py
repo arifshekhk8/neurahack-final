@@ -416,7 +416,7 @@ def page_queue() -> None:
                         f"<div class='next'>{nxt}</div>", unsafe_allow_html=True)
             c3.markdown(bar_html(it), unsafe_allow_html=True)
             c4.button("Open", key=f"open_{it['dma_id']}", on_click=go_case, args=(it["dma_id"],),
-                      use_container_width=True, type="primary" if it["rank"] <= 2 else "secondary")
+                      use_container_width=True, type="primary")
     if quiet:
         with st.expander(f"{len(quiet)} other areas look normal"):
             for it in quiet:
