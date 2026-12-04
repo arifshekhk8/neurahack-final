@@ -28,7 +28,7 @@ Nothing to fix in those. Thank you.
 
 | Order | What | Target time | Done when |
 |---|---|---|---|
-| 1 | **Sync**: `git fetch origin && git checkout meherab && git reset --hard origin/main` (everything of yours is on `main` now; this gives you a clean branch) | now | `git log -1` shows `c21da0a` or later |
+| 1 | **Sync** (first commit or `git stash` anything not pushed yet, because reset discards it): `git fetch origin && git checkout meherab && git reset --hard origin/main` (everything you pushed is on `main` now; this gives you a clean branch) | now | `git log -1` shows `c21da0a` or later |
 | 2 | **Tighten `docs/DEMO_SCRIPT.md` with the exact numbers** in the "Task 18a" section below: B gives exactly **3** unique complaints (not "2–5"), GUL confidence **0.60**, MDP **0.45**; add the "B + C together" and resilience-extras parts | 12:00–12:20 | Saikat rehearses from it without asking you anything |
 | 3 | **Rubric self-score** in `docs/RULES.md` §3 (first column) | 12:15 | Weakest line named in the chat |
 | 4 | **Screenshots for RESPONSIBLE_DESIGN** (billing spike A, heat D, viral reports B) from Saikat's UI, once his pages are merged; until then use the API JSON (`curl -s localhost:8000/api/dma/DMA-JTR-002`) | after the UI merges | 3 images in `docs/img/`, linked from the note |
