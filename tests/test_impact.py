@@ -49,3 +49,17 @@ def test_no_crew_after_shift(state_at):
     planned, lines = impact.plan_crews([make_item(1, "DMA-MDP-007", ["physical_loss_suspected"])], st, {})
     assert not planned[0].crew_plan.startswith("CREW-N1")
     assert any("no crew on shift" in l.lower() for l in lines)
+
+
+def test_crew_plan_respects_assigned_and_handled_cases(state):
+    items = [make_item(1, "DMA-GUL-014", ["physical_loss_suspected"]), make_item(2, "DMA-MDP-007", ["physical_loss_suspected"])]
+    assigned = {"DMA-GUL-014": {"case_id": "CASE-DMA-GUL-014-1", "status": "assigned", "crew_id": "CREW-N1", "handled": False}}
+    planned, lines = impact.plan_crews(items, state, {"CREW-N1": 1}, assigned)
+    by = {i.dma_id: i.crew_plan for i in planned}
+    assert by["DMA-GUL-014"].startswith("Assigned to CREW-N1") and "slot 2/2" in by["DMA-MDP-007"]
+    assert any("assigned by a coordinator" in l for l in lines)
+    handled = {"DMA-GUL-014": {"case_id": "CASE-DMA-GUL-014-1", "status": "closed", "crew_id": "CREW-N1",
+                               "handled": True, "outcome": "Leak found and repaired"}}
+    planned, _ = impact.plan_crews(items, state, {}, handled)
+    by = {i.dma_id: i.crew_plan for i in planned}
+    assert by["DMA-GUL-014"].startswith("Handled") and "slot 1/2" in by["DMA-MDP-007"]

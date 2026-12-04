@@ -74,8 +74,12 @@ def _fmt(ts: pd.Timestamp) -> str:
     return ts.strftime("%Y-%m-%d %H:%M UTC")
 
 
-def plan_crews(items: list[QueueItem], state: WorldState, open_case_counts: dict[str, int]
-               ) -> tuple[list[QueueItem], list[str]]:
+CASE_STEP = {"assigned": "assigned", "acknowledged": "accepted by the crew", "in_progress": "work started",
+             "escalated": "escalated", "resolved": "resolved, waiting to be closed"}
+
+
+def plan_crews(items: list[QueueItem], state: WorldState, open_case_counts: dict[str, int],
+               case_info: dict[str, dict] | None = None) -> tuple[list[QueueItem], list[str]]:
     """Greedy by rank: give each item the crew type its next step needs, if one is on shift with capacity left."""
     crews = state.crews
     on_shift = crews[(crews.shift_start <= state.as_of) & (crews.shift_end > state.as_of)]
@@ -84,9 +88,24 @@ def plan_crews(items: list[QueueItem], state: WorldState, open_case_counts: dict
     used: dict[str, int] = {}
     lines: list[str] = []
     out = []
+    case_info = case_info or {}
+    assigned_n: dict[str, int] = {}
     for it in sorted(items, key=lambda i: i.rank):
         plan = None
-        if "billing_artifact" in it.patterns:
+        ci = case_info.get(it.dma_id)
+        if ci and ci.get("handled"):
+            outcome = f" ({ci['outcome']})" if ci.get("outcome") else ""
+            plan = f"Handled: case {ci['case_id']} closed{outcome}; waiting for new readings to confirm"
+        elif ci and ci.get("status") in CASE_STEP and ci.get("crew_id"):
+            crew_id = ci["crew_id"]
+            assigned_n[crew_id] = assigned_n.get(crew_id, 0) + 1
+            row = crews[crews.crew_id == crew_id]
+            name = row.crew_name.iloc[0] if len(row) else crew_id
+            cap = int(row.max_jobs_per_shift.iloc[0]) if len(row) and pd.notna(row.max_jobs_per_shift.iloc[0]) else 1
+            plan = f"Assigned to {crew_id} by a coordinator (case {ci['case_id']}, {CASE_STEP[ci['status']]})"
+            lines.append(f"{crew_id} ({name}) slot {assigned_n[crew_id]}/{cap} -> {it.dma_id}: assigned by a coordinator "
+                         f"(case {ci['case_id']}, {CASE_STEP[ci['status']]})")
+        elif "billing_artifact" in it.patterns:
             plan = f"No crew tonight: meter/billing data review by the meter audit team (day shift) - {AWAIT}"
         elif "R1_reports_without_hydraulic" in it.rules_fired:
             plan = f"No crew tonight: verify first (control room calls back reporters, checks the pressure logger), then pressure survey next shift - {AWAIT}"

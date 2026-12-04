@@ -164,3 +164,19 @@ def test_gauges_follow_queue_and_db(client):
     client.post("/api/admin/faults", json={"target": "db", "down": False})
     client.get("/health")
     assert REGISTRY.get_sample_value("nrw_db_up") == 1
+
+
+def test_closing_a_case_marks_area_handled_and_reset_restarts_everything(client):
+    cid = gul_case(client)["case_id"]
+    for body in ({"action": "assign", "actor": "coordinator-1", "owner": "crew_lead_night", "crew_id": "CREW-N1"},
+                 {"action": "acknowledge", "actor": "crew_lead_night"}, {"action": "start", "actor": "crew_lead_night"},
+                 {"action": "resolve", "actor": "crew_lead_night"},
+                 {"action": "close", "actor": "coordinator-1", "note": "Outcome: Leak found and repaired."}):
+        assert client.post(f"/api/cases/{cid}/actions", json=body).status_code == 200
+    gul = [c for c in client.get("/api/cases").json() if c["dma_id"] == "DMA-GUL-014"]
+    assert len(gul) == 1 and gul[0]["status"] == "closed"                          # not reopened on the same data
+    item = next(i for i in client.get("/api/queue").json()["items"] if i["dma_id"] == "DMA-GUL-014")
+    assert item["crew_plan"].startswith("Handled")
+    client.post("/api/reset")
+    cs = client.get("/api/cases").json()
+    assert all(c["status"] == "new" and not c["audit"] for c in cs) and gul_case(client)["case_id"].endswith("-1")

@@ -247,7 +247,8 @@ def fallback_rank(state: WorldState) -> list[QueueItem]:
     return [it.model_copy(update={"rank": n}) for n, it in enumerate(items, start=1)]
 
 
-def run_pipeline(state: WorldState, open_case_counts: dict[str, int] | None = None) -> QueueResult:
+def run_pipeline(state: WorldState, open_case_counts: dict[str, int] | None = None,
+                 case_info: dict[str, dict] | None = None) -> QueueResult:
     t0 = time.perf_counter()
     outs, down = run_roles(state)
     fallback = False
@@ -259,7 +260,7 @@ def run_pipeline(state: WorldState, open_case_counts: dict[str, int] | None = No
         fallback = True
         emit("fallback_used", reason=f"{type(e).__name__}: {e}"[:200])
         items = fallback_rank(state)
-    items, lines = impact_role.plan_crews(items, state, open_case_counts or {})
+    items, lines = impact_role.plan_crews(items, state, open_case_counts or {}, case_info or {})
     res = QueueResult(as_of=_fmt(state.as_of), global_ingest_status=state.global_ingest_status,
                       policy_version=POLICY_VERSION, model_version=MODEL_VERSION, fallback=fallback, items=items,
                       crew_plan=lines)
