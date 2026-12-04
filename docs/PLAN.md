@@ -341,7 +341,7 @@ def test_metrics_exposed():        # prometheus_client.generate_latest() contain
 - [ ] **Step 6:** commit `Add Docker Compose deployment with Postgres and Prometheus`
 
 ### Task 16: Validation set and report
-**Owner:** Saikat · **Timebox:** 40 min · after Task 14 part 1; needs Tasks 4–8
+**Owner:** Arif (moved from Saikat at 11:45 so the UI gets his full time) · **Timebox:** 40 min · needs Tasks 4–8
 
 **Files:** create `nrw/validation.py` (holds `generate_validation_set` too, so it never collides with Task 3 in `datagen.py`), `docs/VALIDATION.md`. Test: `tests/test_validation.py`.
 
