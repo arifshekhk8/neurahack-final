@@ -26,6 +26,7 @@ Write a line after every milestone, validation run and decision. The README, doc
 | 13:48 | Console simplified: no sidebar, five big tabs, tonight's plan first, one card per important area with a plain headline and an Open button, case page led by a plain summary and a simple action box; resolve/close ask for an outcome incl. false positives | User feedback: the UI was hard to use | Arif |
 | 14:26 | Grafana added with a provisioned 12-panel dashboard (:3000, no login) | Brief recommends Prometheus/Grafana-style tooling | Arif |
 | 14:40 | All four gaps closed; screenshots, demo script, README refreshed | | Arif |
+| 14:36 | Fresh-clone test repeated with Grafana: no .env, health ok, console 8501, Grafana dashboard provisioned, Prometheus ready, replay B → DHN low + review, Banglish alert served | Compose changed, so re-verified | Arif |
 
 ## Milestones and checkpoints
 
