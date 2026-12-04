@@ -4,7 +4,7 @@ from html import escape
 
 import streamlit as st
 
-from ui.console import BAND_COLORS
+from console import BAND_COLORS
 
 
 FACTORS = {

@@ -2,7 +2,12 @@
 
 import streamlit as st
 
-from ui import case_page, console, health_page, map_page, queue_page, scenarios_page
+import case_page
+import console
+import health_page
+import map_page
+import queue_page
+import scenarios_page
 
 
 st.set_page_config(page_title="Water Loss Command", page_icon="💧", layout="wide")

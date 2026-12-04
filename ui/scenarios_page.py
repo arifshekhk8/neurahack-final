@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from ui.console import ApiError, clock
+from console import ApiError, clock
 
 
 SCENARIOS = {

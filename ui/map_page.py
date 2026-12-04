@@ -3,7 +3,7 @@
 import pydeck as pdk
 import streamlit as st
 
-from ui.console import ApiError, BAND_COLORS, clock
+from console import ApiError, BAND_COLORS, clock
 
 
 def _rgba(hex_color):
