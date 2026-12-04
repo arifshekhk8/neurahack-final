@@ -10,7 +10,7 @@ Add or update a row **the moment** something is used. Mark the status `planned` 
 | Python 3.11, numpy, pandas, scipy, scikit-learn | libraries | PyPI | BSD | Baselines, CUSUM, isolation forest, TF-IDF clustering | planned |
 | FastAPI, Uvicorn, Pydantic, python-multipart | libraries | PyPI | MIT / BSD | Backend API and validation of request bodies | planned |
 | jsonschema | library | PyPI | MIT | Validating ingest against the organisers' schemas | planned |
-| Streamlit, pydeck, requests | libraries | PyPI | Apache-2.0 / MIT | Operator UI and map | planned |
+| Streamlit, pydeck, Altair, requests | libraries | PyPI | Apache-2.0 / BSD-3 / MIT | Operator UIs, map and history charts | used |
 | prometheus-client | library | PyPI | Apache-2.0 | `/metrics` endpoint | planned |
 | Prometheus (`prom/prometheus` image) | tool | prometheus.io | Apache-2.0 | Scraping and showing metrics | planned |
 | PostgreSQL 16 (`postgres:16-alpine` image) | database | postgresql.org | PostgreSQL Licence | Store for metrics, reports, work orders, cases and audit in the Docker deployment | planned |

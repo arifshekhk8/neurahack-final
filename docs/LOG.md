@@ -19,6 +19,8 @@ Write a line after every milestone, validation run and decision. The README, doc
 | 11:50 | Full test suite verified on Postgres 16 as well as SQLite (102/102 each) | CI can run on Postgres | Arif |
 | 11:56 | Meherab's load test (Task 17) and documents + CI (Task 18) reviewed and cherry-picked onto main; CI green on main (tests on Postgres + compose build) | Keeps main's history free of duplicate commits | Arif |
 | 12:20 | Arif built a second operator console (`ui_arif/`, port 8502) while Saikat finishes `ui/`; both will be compared on the same data and the better one kept | UI is 20 rubric points and the live demo; removes the single point of failure | Arif |
+| 12:35 | Saikat's operator console (PR #1, 8 commits) reviewed and merged: owned files only, CI green, 118 tests with main, checked live on B+C. Both consoles now on main (ui :8501, ui_arif :8502) for the comparison | Keep his work in history; compare on equal terms | Arif |
+| 12:38 | Fixed Bangla alert showing four pattern names in English (both UIs use it) | Found while reviewing Saikat's case page | Arif |
 
 ## Milestones and checkpoints
 
