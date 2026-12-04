@@ -1,0 +1,15 @@
+.git
+.github
+.venv
+.env
+.pytest_cache
+__pycache__
+*.pyc
+*.zip
+.DS_Store
+.ipynb_checkpoints
+data/runtime
+loadtest/results
+docs
+team
+tests
