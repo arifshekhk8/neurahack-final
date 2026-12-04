@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Water Loss &amp; Leak Prioritization Command Platform · Token Effort</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0F2F4A;      /* deep navy: all body text (no black anywhere) */
+    --muted:#3D5870;
+    --bg:#F4F8FB;
+    --card:#FFFFFF;
+    --line:#D3E0EB;
+    --blue:#1B5E8C;
+    --blue-l:#E2EEF7;
+    --teal:#1D7466;
+    --teal-l:#E0F2EE;
+    --amber:#94560A;
+    --amber-f:#E9A23B;
+    --amber-l:#FDF3E1;
+    --red:#A8222D;
+    --red-l:#FBE7E8;
+    --deep1:#0E4A75;
+    --deep2:#1A6FA3;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#C9D9E6;font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+  .deck{position:relative}
+  .slide{
+    width:1920px;height:1080px;background:var(--bg);position:relative;overflow:hidden;
+    padding:72px 96px 0;display:flex;flex-direction:column;
+  }
+  /* ---------- screen mode: one slide at a time, scaled to fit ---------- */
+  @media screen{
+    body{overflow:hidden;height:100vh}
+    .slide{position:fixed;top:50%;left:50%;transform-origin:center center;display:none}
+    .slide.active{display:flex}
+  }
+  /* ---------- print / PDF: one slide per page ---------- */
+  @media print{
+    @page{size:1920px 1080px;margin:0}
+    html,body{background:var(--bg)}
+    .slide{position:relative!important;top:auto!important;left:auto!important;transform:none!important;display:flex!important;page-break-after:always;break-after:page}
+    .hud{display:none}
+  }
+
+  .kicker{font-size:26px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--blue)}
+  h1{font-size:64px;line-height:1.1;font-weight:700;color:var(--ink);margin-top:10px}
+  h1 em{font-style:normal;color:var(--blue)}
+  .foot{position:absolute;left:96px;right:96px;bottom:34px;display:flex;justify-content:space-between;font-size:22px;color:var(--muted)}
+  .foot b{color:var(--blue)}
+  .drop{display:inline-block;width:18px;height:24px;background:var(--deep2);border-radius:50% 50% 50% 50%/60% 60% 40% 40%;transform:translateY(3px);margin-right:10px}
+
+  /* ---------- title slide ---------- */
+  .title{background:linear-gradient(135deg,var(--deep1) 0%,var(--deep2) 100%);color:#fff;justify-content:center;padding:0 140px}
+  .title .tag{font-size:30px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#CFE6F7}
+  .title h1{color:#fff;font-size:92px;margin:22px 0 34px;max-width:1500px}
+  .title .q{font-size:44px;line-height:1.35;color:#F2F8FC;max-width:1400px;border-left:8px solid var(--amber-f);padding-left:34px}
+  .title .team{margin-top:60px;color:#fff}
+  .title .team .tn{font-size:34px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#CFE6F7}
+  .title .team .names{font-size:50px;font-weight:700;color:#fff;margin-top:10px}
+  .title .team .names span{color:var(--amber-f);margin:0 10px}
+  .title .team b{color:#fff}
+  .title .wave{position:absolute;right:-120px;bottom:-160px;width:760px;height:760px;border-radius:50%;background:rgba(255,255,255,.07)}
+  .title .wave2{position:absolute;right:120px;bottom:-300px;width:600px;height:600px;border-radius:50%;background:rgba(255,255,255,.06)}
+
+  /* ---------- problem slide ---------- */
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:30px;margin-top:56px}
+  .pcard{background:var(--card);border:2px solid var(--line);border-top:10px solid var(--blue);border-radius:18px;padding:38px 32px;min-height:380px}
+  .pcard h3{font-size:34px;margin-bottom:16px}
+  .pcard p{font-size:29px;line-height:1.42;color:var(--muted)}
+  .pcard.t{border-top-color:var(--teal)} .pcard.a{border-top-color:var(--amber-f)} .pcard.r{border-top-color:var(--red)}
+  .bigq{margin-top:70px;background:var(--blue-l);border-radius:18px;padding:34px 44px;font-size:42px;line-height:1.3;font-weight:700;color:var(--deep1)}
+
+  /* ---------- pipeline slide ---------- */
+  .pipe{display:flex;align-items:stretch;gap:0;margin-top:70px;min-height:500px}
+  .step{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:34px 28px;flex:1;display:flex;flex-direction:column}
+  .step .n{font-size:22px;font-weight:700;color:var(--blue);letter-spacing:.06em;text-transform:uppercase}
+  .step h3{font-size:36px;margin:10px 0 12px;line-height:1.15}
+  .step p{font-size:27px;line-height:1.42;color:var(--muted)}
+  .arrow{width:56px;display:flex;align-items:center;justify-content:center;font-size:44px;color:var(--blue);font-weight:700}
+  .checks{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+  .chk{border-radius:10px;padding:14px 16px;font-size:26px;font-weight:700}
+  .chk.c1{background:var(--blue-l);color:var(--deep1)}
+  .chk.c2{background:var(--teal-l);color:#145a4f}
+  .chk.c3{background:var(--amber-l);color:var(--amber)}
+  .chk.c4{background:#E9EEF3;color:#3A5166}
+  .step.hl{background:var(--deep1);border-color:var(--deep1)}
+  .step.hl .n{color:#BFE0F5} .step.hl h3{color:#fff} .step.hl p{color:#E3F0F9}
+  .stack{margin-top:60px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:24px;color:var(--muted)}
+  .pill{background:var(--card);border:2px solid var(--line);border-radius:999px;padding:8px 20px;font-weight:700;color:var(--ink)}
+
+  /* ---------- screenshot slides ---------- */
+  .shot-row{display:flex;gap:56px;margin-top:40px;align-items:flex-start;flex:1}
+  .shot{flex:0 0 auto;background:var(--card);border-radius:16px;border:2px solid var(--line);box-shadow:0 18px 40px rgba(14,74,117,.16);overflow:hidden}
+  .shot img{display:block;width:100%}
+  .shot .cap{font-size:20px;color:var(--muted);padding:10px 18px;background:var(--blue-l);border-top:2px solid var(--line)}
+  .points{flex:1;display:flex;flex-direction:column;gap:26px}
+  .pt{display:flex;gap:20px;align-items:flex-start}
+  .pt .num{flex:0 0 52px;height:52px;border-radius:50%;background:var(--blue);color:#fff;font-size:28px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .pt.t .num{background:var(--teal)} .pt.a .num{background:var(--amber)} .pt.r .num{background:var(--red)}
+  .pt h4{font-size:31px;line-height:1.2;margin-bottom:6px}
+  .pt p{font-size:25px;line-height:1.4;color:var(--muted)}
+  .badge{display:inline-block;border-radius:999px;padding:2px 14px;font-weight:700;font-size:23px}
+  .b-low{background:var(--red-l);color:var(--red);border:2px solid #E4A9AE}
+  .b-med{background:var(--amber-l);color:var(--amber);border:2px solid #EBC78C}
+  .b-hi{background:var(--blue-l);color:var(--deep1);border:2px solid #A9C9E2}
+  .b-hc{background:#FFF6DC;color:#6E4A00;border:2px solid #C9A040;border-radius:6px}
+  .stepper{display:flex;gap:10px;margin-top:4px}
+  .stepper span{font-size:20px;font-weight:700;color:var(--blue);background:var(--blue-l);border-radius:8px;padding:6px 10px}
+
+  /* ---------- people slide ---------- */
+  .flow{display:flex;align-items:center;gap:14px;margin-top:64px}
+  .flow .st{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:18px 22px;font-size:28px;font-weight:700;color:var(--deep1)}
+  .flow .st.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .flow .st.done{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .flow .ar{font-size:34px;color:var(--blue);font-weight:700}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:64px}
+  .roles{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .role{background:var(--card);border:2px solid var(--line);border-left:10px solid var(--blue);border-radius:14px;padding:30px 26px;min-height:200px}
+  .role h4{font-size:32px} .role p{font-size:26px;color:var(--muted);line-height:1.35;margin-top:4px}
+  .role.t{border-left-color:var(--teal)} .role.a{border-left-color:var(--amber-f)} .role.g{border-left-color:#5C7389}
+  .note{background:var(--amber-l);border-left:10px solid var(--amber-f);border-radius:14px;padding:32px 34px;font-size:30px;line-height:1.4;color:#5A3A06}
+  .note b{color:#5A3A06}
+
+  /* ---------- results slide ---------- */
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:52px}
+  .tile{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:30px 28px;min-height:250px}
+  .tile .v{font-size:76px;font-weight:700;color:var(--blue);line-height:1}
+  .tile .v small{font-size:36px}
+  .tile .l{font-size:26px;font-weight:700;margin-top:14px;line-height:1.25}
+  .tile .s{font-size:22px;color:var(--muted);margin-top:8px;line-height:1.35}
+  .tile.t .v{color:var(--teal)} .tile.a .v{color:var(--amber)}
+
+  /* ---------- closing slide ---------- */
+  .close{background:linear-gradient(135deg,var(--deep1) 0%,var(--deep2) 100%);color:#fff;padding:88px 120px 0}
+  .close .kicker{color:#CFE6F7}
+  .close h1{color:#fff;font-size:76px}
+  .close ul{list-style:none;margin-top:44px;display:grid;grid-template-columns:1fr 1fr;gap:22px 60px}
+  .close li{font-size:30px;line-height:1.4;color:#EAF4FB;padding-left:44px;position:relative}
+  .close li::before{content:"";position:absolute;left:0;top:12px;width:22px;height:22px;border-radius:50%;background:var(--amber-f)}
+  .close li b{color:#fff}
+  .cmd{margin-top:56px;display:inline-block;align-self:flex-start;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.35);border-radius:14px;padding:20px 30px;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:30px;color:#fff}
+  .thanks{position:absolute;right:120px;bottom:90px;text-align:right}
+  .thanks .big{font-size:84px;font-weight:700}
+  .thanks .sm{font-size:28px;color:#DCEBF6;margin-top:6px}
+  .close .foot,.title .foot{color:#D6E8F5}
+  .close .foot b,.title .foot b{color:#fff}
+
+  .hud{position:fixed;right:18px;bottom:12px;font:600 14px system-ui;color:var(--muted);background:rgba(255,255,255,.8);padding:4px 10px;border-radius:8px;z-index:9}
+  /* ---------- procedure grid ---------- */
+  .g4{display:grid;grid-template-columns:1fr 1fr;gap:26px 40px;margin-top:30px}
+  .gcell{display:flex;flex-direction:column;gap:10px}
+  .gcell .shot{height:330px;box-shadow:0 10px 24px rgba(14,74,117,.14)}
+  .gcell .shot img{width:100%;height:100%;object-fit:cover;object-position:top left}
+  .glab{font-size:27px;font-weight:700;color:var(--deep1);display:flex;align-items:center;gap:12px}
+  .gn{width:40px;height:40px;border-radius:50%;background:var(--blue);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:22px}
+  .gn.t{background:var(--teal)}
+  .flowv{display:flex;flex-wrap:wrap;gap:12px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:26px}
+  .flowv .st{border-radius:12px;padding:14px 18px;font-size:25px;font-weight:700;color:#fff;background:var(--blue)}
+  .flowv .st.done{background:var(--teal)}
+  .gsub{font-size:24px;color:var(--muted);line-height:1.4;margin-top:6px}
+  /* ---------- before / after ---------- */
+  .ba{display:grid;grid-template-columns:360px 1fr 1.35fr;margin-top:44px;border-radius:18px;overflow:hidden;border:2px solid var(--line);background:var(--card)}
+  .ba>div{padding:22px 28px;font-size:27px;line-height:1.35;border-top:2px solid var(--line)}
+  .ba .bah{border-top:none;font-size:24px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:18px 28px;background:var(--blue-l);color:var(--deep1)}
+  .ba .bah.bx{background:var(--red-l);color:var(--red)}
+  .ba .bah.bw{background:var(--teal-l);color:#145a4f}
+  .ba .bar{font-weight:700;color:var(--deep1);background:#F8FBFD}
+  .ba .bx{color:#6B2A30}
+  .ba .bw{color:var(--ink)}
+  .ba .bw b{color:#145a4f}
+  /* ---------- models ---------- */
+  .models{display:grid;grid-template-columns:repeat(5,1fr);gap:22px;margin-top:50px}
+  .mc{background:var(--card);border:2px solid var(--line);border-top:10px solid var(--blue);border-radius:16px;padding:26px 22px;min-height:470px}
+  .mc.t{border-top-color:var(--teal)} .mc.a{border-top-color:var(--amber-f)} .mc.g{border-top-color:#5C7389} .mc.d{border-top-color:var(--deep2);background:var(--blue-l)}
+  .mt{font-size:29px;font-weight:700;line-height:1.2;margin-bottom:16px;color:var(--deep1)}
+  .mc ul{list-style:none}
+  .mc li{font-size:24px;line-height:1.35;color:var(--muted);padding:9px 0 9px 22px;position:relative;border-top:1px solid #E6EEF5}
+  .mc li::before{content:"";position:absolute;left:0;top:20px;width:10px;height:10px;border-radius:50%;background:var(--blue)}
+  .mc li b{color:var(--ink)}
+  .mnote{margin-top:30px;font-size:27px;color:var(--deep1);font-weight:700}
+  /* ---------- rules ---------- */
+  .rules-wrap{display:grid;grid-template-columns:1.45fr 1fr;gap:40px;margin-top:40px}
+  .rules{background:var(--card);border:2px solid var(--line);border-radius:18px;overflow:hidden}
+  .rr{display:grid;grid-template-columns:80px 1fr 1.25fr;align-items:center;gap:14px;padding:15px 22px;border-top:2px solid #E6EEF5;font-size:24px;line-height:1.3}
+  .rr:first-child{border-top:none}
+  .rk{background:var(--blue);color:#fff;font-weight:700;border-radius:8px;text-align:center;padding:5px 0;font-size:23px}
+  .ro{color:var(--muted)}
+  .guard{background:var(--deep1);border-radius:18px;padding:34px 34px;color:#EAF4FB}
+  .guard h3{font-size:36px;color:#fff;margin-bottom:16px}
+  .guard ul{list-style:none}
+  .guard li{font-size:26px;line-height:1.4;padding:13px 0 13px 34px;position:relative;border-top:1px solid rgba(255,255,255,.18)}
+  .guard li::before{content:"";position:absolute;left:0;top:24px;width:16px;height:16px;border-radius:50%;background:var(--amber-f)}
+  .guard li b{color:#fff}
+  .tiles.four{grid-template-columns:repeat(4,1fr)}
+  /* ---------- business ---------- */
+  .biz{background:linear-gradient(180deg,#F4F8FB 0%,#EAF2F9 100%)}
+  .money,.crew,.why{display:grid;grid-template-columns:1fr 1.05fr;gap:40px;margin-top:56px;height:700px}
+  .mbig,.cbig,.wbig{background:linear-gradient(135deg,var(--deep1),var(--deep2));border-radius:22px;padding:54px 50px;color:#fff;display:flex;flex-direction:column;justify-content:center}
+  .mv,.cv,.wv{font-size:120px;font-weight:700;line-height:1}
+  .mv small{font-size:48px;color:#CFE6F7}
+  .ml,.cl,.wl{font-size:38px;line-height:1.3;margin-top:24px;font-weight:700}
+  .ms,.cs,.ws{font-size:25px;line-height:1.4;margin-top:20px;color:#D6E9F6}
+  .mcol{display:flex;flex-direction:column;gap:22px}
+  .mm{background:var(--card);border:2px solid var(--line);border-left:12px solid var(--blue);border-radius:18px;padding:26px 30px;flex:1}
+  .mm.t{border-left-color:var(--teal)} .mm.a{border-left-color:var(--amber-f)}
+  .mmv{font-size:52px;font-weight:700;color:var(--deep1);line-height:1.1}
+  .mm.t .mmv{color:var(--teal)} .mm.a .mmv{color:var(--amber)}
+  .mmv small{font-size:28px;color:var(--muted)}
+  .mml{font-size:26px;color:var(--muted);margin-top:8px;line-height:1.35}
+  .mml b{color:var(--ink)}
+  .clist{display:flex;flex-direction:column;gap:18px}
+  .ci{display:flex;gap:24px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:20px 26px;flex:1}
+  .cn{flex:0 0 96px;height:96px;border-radius:18px;background:var(--blue);color:#fff;font-size:44px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .ci.t .cn{background:var(--teal)} .ci.a .cn{background:var(--amber)} .ci.g .cn{background:#4E667C}
+  .ci h4{font-size:30px;line-height:1.2;color:var(--deep1)}
+  .ci p{font-size:24px;color:var(--muted);line-height:1.35;margin-top:4px}
+  .wgrid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .wc{background:var(--card);border:2px solid var(--line);border-top:10px solid var(--blue);border-radius:18px;padding:28px 28px}
+  .wc.t{border-top-color:var(--teal)} .wc.a{border-top-color:var(--amber-f)} .wc.g{border-top-color:#5C7389}
+  .wc h4{font-size:32px;color:var(--deep1);margin-bottom:10px}
+  .wc p{font-size:25px;color:var(--muted);line-height:1.4}
+  .ba.gap{grid-template-columns:1.15fr 1fr 1.1fr;margin-top:40px}
+  .ba.gap>div{font-size:26px;padding:20px 26px}
+  .ba.gap .bah{font-size:23px}
+  .ba.gap .bar{font-weight:400;color:var(--ink)}
+  .ba.lim{grid-template-columns:1.25fr 1fr;margin-top:44px}
+  .ba.lim>div{font-size:27px;padding:22px 30px}
+  .ba.lim .bx{color:var(--ink)} .ba.lim .bx b{color:var(--red)}
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<!-- 1 · TITLE -->
+<section class="slide title">
+  <div class="wave"></div><div class="wave2"></div>
+  <div class="tag">NeuraHack 2026 Final · NSU</div>
+  <h1>Water Loss &amp; Leak Prioritization Command Platform</h1>
+  <div class="q">Every night it answers one question:<br><b>where should our few crews look first for lost water, and how sure are we?</b></div>
+  <div class="team"><div class="tn">Team Token Effort</div><div class="names">Md. Meherab Hossain Talukder <span>·</span> Saikat <span>·</span> Md Arif Shekh</div></div>
+</section>
+
+<!-- 2 · PROBLEM -->
+<section class="slide">
+  <div class="kicker">The problem</div>
+  <h1>Water is lost every night. <em>Crews go to the wrong place.</em></h1>
+  <div class="grid4">
+    <div class="pcard"><h3>Meters</h3><p>A billing mistake or a hot day can look just like a leak in the numbers.</p></div>
+    <div class="pcard t"><h3>Pressure sensors</h3><p>Sensors go quiet or send old readings. Old data looks like live data.</p></div>
+    <div class="pcard a"><h3>Citizen reports</h3><p>Bangla, English and Banglish. Vague places, and one viral post copied many times.</p></div>
+    <div class="pcard r"><h3>Crews</h3><p>Tonight only one night crew is free, for two jobs. One wrong trip wastes half the night.</p></div>
+  </div>
+  <div class="bigq">Result: water and money leak away while crews chase false alarms.</div>
+  <div class="foot"><span><span class="drop"></span><b>Token Effort</b> · NeuraHack 2026 Final</span><span class="pg"></span></div>
+</section>
+
+<!-- 3 · SOLUTION -->
+<section class="slide">
+  <div class="kicker">Our solution</div>
+  <h1>One console that tells the crew <em>where to go first</em></h1>
+  <div class="shot-row">
+    <div class="shot" style="width:1150px"><img src="img/1_tonight.jpg" alt="Priorities page"><div class="cap">Our real console · Priorities page</div></div>
+    <div class="points">
+      <div class="pt"><div class="num">1</div><div><h4>Ranks every area</h4><p>#1 Mohammadpur: night flow +17% above normal. All four checks agree.</p></div></div>
+      <div class="pt t"><div class="num">2</div><div><h4>Shows the evidence</h4><p>Each colour in the bar is one check. Stripes mean "not sure".</p></div></div>
+      <div class="pt a"><div class="num">3</div><div><h4>Plans tonight's crew</h4><p>Only crews on shift, within their limit. A person confirms every job.</p></div></div>
+    </div>
+  </div>
+  <div class="foot"><span><span class="drop"></span><b>Token Effort</b> · NeuraHack 2026 Final</span><span class="pg"></span></div>
+</section>
+
+<!-- 4 · PROCEDURE: PIPELINE -->
+<section class="slide">
+  <div class="kicker">Our work procedure · 1 of 2</div>
+  <h1>From raw data to <em>a decision a person can trust</em></h1>
+  <div class="pipe">
+    <div class="step" style="flex:.9"><div class="n">1 · Data in</div><h3>Read and check</h3><p>Meters, pressure, work orders and citizen reports. Every row checked. Bad rows rejected with a reason.</p></div>
+    <div class="arrow">→</div>
+    <div class="step" style="flex:1.25"><div class="n">2 · Four AI checks</div><h3>Each looks at its own data</h3>
+      <div class="checks">
+        <div class="chk c1">Night flow and water loss</div>
+        <div class="chk c2">Pressure and repair jobs</div>
+        <div class="chk c3">Citizen reports (3 languages)</div>
+        <div class="chk c4">Impact: clinics, schools, people</div>
+      </div></div>
+    <div class="arrow">→</div>
+    <div class="step" style="flex:1"><div class="n">3 · Fusion rules</div><h3>Combine and resolve conflicts</h3><p>Rules R1–R8. Output: priority, confidence and a "needs a human check" flag.</p></div>
+    <div class="arrow">→</div>
+    <div class="step hl" style="flex:1"><div class="n">4 · People decide</div><h3>Console and cases</h3><p>Ranked list, crew plan, Bangla alerts, case workflow and a full audit trail.</p></div>
+  </div>
+  <div class="stack">Built with
+    <span class="pill">FastAPI</span><span class="pill">PostgreSQL</span><span class="pill">scikit-learn</span><span class="pill">Streamlit</span><span class="pill">Prometheus + Grafana</span><span class="pill">Docker</span>
+    · CPU only · one command
+  </div>
+  <div class="foot"><span><span class="drop"></span><b>Token Effort</b> · NeuraHack 2026 Final</span><span class="pg"></span></div>
+</section>
+
+<!-- 5 · PROCEDURE: IN THE CONSOLE -->
+<section class="slide">
+  <div class="kicker">Our work procedure · 2 of 2</div>
+  <h1>How a case moves <em>through our system</em></h1>
+  <div class="g4">
+    <div class="gcell"><div class="glab"><span class="gn">1</span>Rank: tonight's priorities</div><div class="shot"><img src="img/2_viral_flood.jpg" alt=""></div></div>
+    <div class="gcell"><div class="glab"><span class="gn">2</span>Explain: what, why, what we doubt</div><div class="shot"><img src="img/3_case_explained.jpg" alt=""></div></div>
+    <div class="gcell"><div class="glab"><span class="gn t">3</span>Review: control room checks unsure cases</div><div class="shot"><img src="img/7_control_room.jpg" alt=""></div></div>
+    <div class="gcell"><div class="glab"><span class="gn t">4</span>Act: crew assigned, outcome recorded</div>
+      <div class="flowv">
+        <div class="st on">New</div><div class="st on">Assigned</div><div class="st on">Accepted by crew</div>
+        <div class="st on">Work started</div><div class="st done">Resolved + outcome</div><div class="st done">Closed</div>
+      </div>
+      <p class="gsub">Every step saved with a name and a time. Four screens: Operator, Control Room, Crew, NRW Analyst.</p>
+    </div>
+  </div>
+  <div class="foot"><span><span class="drop"></span><b>Token Effort</b> · NeuraHack 2026 Final</span><span class="pg"></span></div>
+</section>
+
+<!-- 6 · AI IMPACT -->
+<section class="slide">
+  <div class="kicker">AI impact</div>
+  <h1>What changes <em>with our AI</em></h1>
+  <div class="ba">
+    <div class="bah"></div><div class="bah bx">Without it</div><div class="bah bw">With our platform</div>
+    <div class="bar">Viral complaint flood</div><div class="bx">Crew rushes to the loudest area</div><div class="bw"><b>10 posts → 3 complaints</b>. Meters flat, so "check first". Crew stays on real leaks</div>
+    <div class="bar">Billing mistake</div><div class="bx">Looks like a leak, a crew digs</div><div class="bw"><b>0 false leak calls</b>. Sent to the meter audit team instead</div>
+    <div class="bar">Slow, hidden leak</div><div class="bx">Found days later, or never</div><div class="bw"><b>10 of 10 leaks found</b>, median delay 0 days (CUSUM drift)</div>
+    <div class="bar">Sensor goes quiet</div><div class="bx">Old data treated as live</div><div class="bw">Confidence drops to <b>0.60 / 0.45</b>. A person checks first</div>
+    <div class="bar">Complaint in Bangla</div><div class="bx">Hard to read, wrong area</div><div class="bw">Language fixed, landmark mapped, <b>alert in Bangla and Banglish</b></div>
+  </div>
+  <div class="foot"><span><span class="drop"></span><b>Token Effort</b> · NeuraHack 2026 Final</span><span class="pg"></span></div>
+</section>
+
+<!-- 8 · RULES -->
+<section class="slide">
+  <div class="kicker">Rules for the AI</div>
+  <h1>Clear rules decide <em>when the AI must slow down</em></h1>
+  <div class="rules-wrap">
+    <div class="rules">
+      <div class="rr"><span class="rk">R1</span><span>Many reports, flat meters</span><span class="ro">Confidence max 0.45 · verify first, no crew</span></div>
+      <div class="rr"><span class="rk">R2</span><span>Billing mistake pattern</span><span class="ro">Not a leak · send to meter audit</span></div>
+      <div class="rr"><span class="rk">R3</span><span>Sensor stale or offline</span><span class="ro">Confidence max 0.60 / 0.45 · show times</span></div>
+      <div class="rr"><span class="rk">R4</span><span>Leak plus hot weather</span><span class="ro">Show both causes</span></div>
+      <div class="rr"><span class="rk">R5</span><span>Two or more checks agree</span><span class="ro">Confidence +0.10</span></div>
+      <div class="rr"><span class="rk">R6</span><span>A check is down</span><span class="ro">Use the rest · confidence ×0.8</span></div>
+      <div class="rr"><span class="rk">R7</span><span>Confidence below 0.60</span><span class="ro">Needs a human check</span></div>
+      <div class="rr"><span class="rk">R8</span><span>Repair confirmed</span><span class="ro">Close case · watch for 48 h</span></div>
+    </div>
+    <div class="guard">
+      <h3>Guardrails</h3>
+      <ul>
+        <li><b>Suggests, never acts.</b> No crew is sent, no bill changed, no valve moved by the system.</li>
+        <li><b>Careful words:</b> "suspected loss", "needs verification". Never blames anyone.</li>
+        <li><b>Number check:</b> if the AI writes a number that is not in the data, its text is thrown away.</li>
+        <li><b>Safe mode:</b> if the database fails, the last list is shown read-only.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span><span class="drop"></span><b>Token Effort</b> · NeuraHack 2026 Final</span><span class="pg"></span></div>
+</section>
+
+<!-- 9 · PROOF -->
+<section class="slide">
+  <div class="kicker">Proof it works</div>
+  <h1>Tested and measured, <em>even when things break</em></h1>
+  <div class="tiles">
+    <div class="tile"><div class="v">5<small> / 5</small></div><div class="l">Scenarios A–E pass</div><div class="s">Automatic tests for every scenario in the brief</div></div>
+    <div class="tile t"><div class="v">1.00</div><div class="l">Leak precision</div><div class="s">Recall 0.97 on a separate validation set</div></div>
+    <div class="tile a"><div class="v">0%</div><div class="l">Errors at 50 users</div><div class="s">p95 response 57 ms at 25 users</div></div>
+    <div class="tile"><div class="v">134</div><div class="l">Automated tests</div><div class="s">Run by GitHub Actions on every push</div></div>
+    <div class="tile a"><div class="v">0</div><div class="l">False leak calls</div><div class="s">On billing-mistake days and hot-weather days</div></div>
+    <div class="tile"><div class="v">Top 10</div><div class="l">Every real leak</div><div class="s">Ranked inside the top 10 areas</div></div>
+    <div class="tile t"><div class="v">Safe</div><div class="l">Database outage</div><div class="s">Shows the last list read-only, then recovers by itself</div></div>
+    <div class="tile"><div class="v">Live</div><div class="l">Health and metrics</div><div class="s">/health, Prometheus and a Grafana dashboard</div></div>
+  </div>
+  <div class="foot"><span><span class="drop"></span><b>Token Effort</b> · NeuraHack 2026 Final</span><span class="pg"></span></div>
+</section>
+
+<!-- 10 · BUSINESS IMPACT 1: WATER + MONEY -->
+<section class="slide biz">
+  <div class="kicker">Business impact · 1 of 3</div>
+  <h1>Every day a leak runs, <em>the utility loses water and money</em></h1>
+  <div class="money">
+    <div class="mbig">
+      <div class="mv">186.6 <small>kL / day</small></div>
+      <div class="ml">Extra water lost tonight in just the two leaks we ranked #1 and #2</div>
+      <div class="ms">Mohammadpur 36.6 + Mirpur-10 150.0 kL/day above normal · from our live system</div>
+    </div>
+    <div class="mcol">
+      <div class="mm"><div class="mmv">1.87 lakh <small>litres a day</small></div><div class="mml">enough for about <b>1,200 people</b> (at 150 litres per person)</div></div>
+      <div class="mm t"><div class="mmv">≈ Tk 10 lakh <small>a year</small></div><div class="mml">for only these two areas (illustrative tariff Tk 15 per 1,000 litres)</div></div>
+      <div class="mm a"><div class="mmv">0 days <small>median delay</small></div><div class="mml">Leaks flagged from the day they start. Every day earlier saves 186.6 kL</div></div>
+    </div>
+  </div>
+  <div class="foot"><span><span class="drop"></span><b>Token Effort</b> · NeuraHack 2026 Final</span><span class="pg"></span></div>
+</section>
+
+<!-- 11 · BUSINESS IMPACT 2: CREW TIME -->
+<section class="slide biz">
+  <div class="kicker">Business impact · 2 of 3</div>
+  <h1>Crew time is expensive. <em>We stop wasting it.</em></h1>
+  <div class="crew">
+    <div class="cbig">
+      <div class="cv">50%</div>
+      <div class="cl">of tonight's crew capacity is lost by one wrong trip</div>
+      <div class="cs">One free night crew, two jobs. Our plan uses both on real leaks.</div>
+    </div>
+    <div class="clist">
+      <div class="ci"><span class="cn">0</span><div><h4>Crew trips wasted on a viral flood</h4><p>Scenario B: 10 copied posts. The crew stays on the two real leaks.</p></div></div>
+      <div class="ci t"><span class="cn">0</span><div><h4>Digs for billing mistakes</h4><p>All 6 billing-mistake days caught and sent to the meter audit team.</p></div></div>
+      <div class="ci a"><span class="cn">1st</span><div><h4>Listen before you dig</h4><p>Acoustic check before any excavation. No blind digging.</p></div></div>
+      <div class="ci g"><span class="cn">13</span><div><h4>Days a leak report sat open</h4><p>Old work orders now push the area up the list, so they get fixed.</p></div></div>
+    </div>
+  </div>
+  <div class="foot"><span><span class="drop"></span><b>Token Effort</b> · NeuraHack 2026 Final</span><span class="pg"></span></div>
+</section>
+
+<!-- 12 · BUSINESS IMPACT 3: WHY IT MATTERS -->
+<section class="slide biz">
+  <div class="kicker">Business impact · 3 of 3</div>
+  <h1>Why this matters, <em>and why a utility can adopt it now</em></h1>
+  <div class="why">
+    <div class="wbig">
+      <div class="wv">US$39 bn</div>
+      <div class="wl">lost every year worldwide to non-revenue water</div>
+      <div class="ws">126 billion m³ a year · World Bank estimate (Liemberger &amp; Wyatt, 2018)</div>
+    </div>
+    <div class="wgrid">
+      <div class="wc"><h4>Low cost to start</h4><p>Normal CPU, one Docker command, open-source tools. AI wording is optional and only on click.</p></div>
+      <div class="wc t"><h4>Audit-ready</h4><p>Every decision has a name, a time and an outcome. Managers and regulators can check it.</p></div>
+      <div class="wc a"><h4>Better citizen service</h4><p>Complaints in Bangla are understood. Viral reports get a call-back, not a wasted crew.</p></div>
+      <div class="wc g"><h4>Scales to the whole city</h4><p>Same pipeline for every district meter area. 0% errors at 50 users.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span><span class="drop"></span><b>Token Effort</b> · NeuraHack 2026 Final</span><span class="pg"></span></div>
+</section>
+
+<!-- LIMITATIONS -->
+<section class="slide">
+  <div class="kicker">Gaps in our work</div>
+  <h1>What our work cannot do yet, <em>and what comes next</em></h1>
+  <div class="ba lim">
+    <div class="bah bx">Limitation today</div><div class="bah bw">Next step</div>
+    <div class="bx"><b>Test data only.</b> The data pack and our 42-day history are synthetic. Thresholds are not tuned for a real city.</div><div class="bw">Pilot in one real zone and <b>re-tune on months of real meter data</b></div>
+    <div class="bx"><b>Money is an example.</b> The Tk 10 lakh uses a sample tariff.</div><div class="bw">Use the utility's <b>real tariff and production cost</b></div>
+    <div class="bx"><b>No pipe network model.</b> Pressure comes from events, and only 2 areas have real map boundaries.</div><div class="bw">Connect a <b>hydraulic model and GIS</b> boundaries</div>
+    <div class="bx"><b>Simple language reader.</b> Word lists and character patterns, not a trained model. Unusual spellings can be missed.</div><div class="bw">Train a <b>Bangla model on real complaints</b></div>
+    <div class="bx"><b>Demo security.</b> No login yet; names are typed in, so it must run on a trusted network.</div><div class="bw">Add <b>login, user roles and rate limits</b></div>
+  </div>
+  <div class="foot"><span><span class="drop"></span><b>Token Effort</b> · NeuraHack 2026 Final</span><span class="pg"></span></div>
+</section>
+
+<!-- 13 · CLOSE -->
+<section class="slide close">
+  <div class="kicker">In one line</div>
+  <h1>We find leaks faster, <br>and send crews to the right place.</h1>
+  <ul>
+    <li><b>Finds leaks early</b>: 10 of 10, from day one</li>
+    <li><b>Saves crew time</b>: no trips for viral posts or billing mistakes</li>
+    <li><b>Honest</b>: lowers confidence when data is late</li>
+    <li><b>People decide</b>, with a full audit trail</li>
+  </ul>
+  <div class="cmd">docker compose up --build</div>
+  <div class="thanks"><div class="big">Thank you</div><div class="sm">Questions? · Team Token Effort</div></div>
+  <div class="foot"><span><b>Token Effort</b> · NeuraHack 2026 Final</span><span class="pg"></span></div>
+</section>
+
+</div>
+
+<div class="hud" id="hud"></div>
+<script>
+  const slides=[...document.querySelectorAll('.slide')];
+  let i=Math.max(0,Math.min(slides.length-1,(parseInt(location.hash.slice(1))||1)-1));
+  function fit(){
+    const s=Math.min(innerWidth/1920,innerHeight/1080);
+    slides.forEach(el=>el.style.transform=`translate(-50%,-50%) scale(${s})`);
+  }
+  function show(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach((el,k)=>el.classList.toggle('active',k===i));
+    document.getElementById('hud').textContent=`${i+1} / ${slides.length}`;
+    history.replaceState(null,'','#'+(i+1));
+  }
+  addEventListener('keydown',e=>{
+    if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();show(i+1)}
+    if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();show(i-1)}
+    if(e.key==='Home')show(0); if(e.key==='End')show(slides.length-1);
+    if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+  });
+  addEventListener('click',e=>{ e.clientX>innerWidth/3?show(i+1):show(i-1) });
+  addEventListener('resize',fit);
+  addEventListener('hashchange',()=>show((parseInt(location.hash.slice(1))||1)-1));
+  document.querySelectorAll('.slide').forEach((el,k)=>{const p=el.querySelector('.pg'); if(p)p.textContent=k+1;});
+  fit(); show(i);
+</script>
+</body>
+</html>

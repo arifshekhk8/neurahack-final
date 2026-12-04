@@ -2,6 +2,8 @@
 
 **Team Token Effort** (Md. Meherab Hossain Talukder, Saikat, Md Arif Shekh) · NeuraHack 2026 Final, NSU · 4 Dec 2026
 
+**Result: 4th place in the NeuraHack 2026 Final** (prize BDT 5,000). The slides and speaking scripts we presented are in [presentation/](presentation/).
+
 A decision-support console for a city water utility's control room. Every night it answers one question: **where should our few crews look first for lost water, and how sure are we?**
 
 It reads imperfect signals: district meter (DMA) readings, pressure events, work orders, and citizen reports in Bangla, English and Banglish. Four independent checks judge each area, and a fusion policy turns their answers into a **ranked list with evidence, a confidence level and a "needs a human check" flag**. People own every decision: the platform suggests and never dispatches. When a sensor goes quiet, a check fails or the database stops, the platform says so and lowers its confidence instead of guessing.
@@ -93,6 +95,7 @@ How each point of the brief is met: **[docs/REQUIREMENTS_TRACE.md](docs/REQUIREM
 | [docs/RESPONSIBLE_DESIGN.md](docs/RESPONSIBLE_DESIGN.md) | Human-review rules, wording, false positives, privacy, limits of the AI wording |
 | [docs/LOADTEST.md](docs/LOADTEST.md) | Load-test method and results |
 | [docs/DECLARATIONS.md](docs/DECLARATIONS.md) | Every external resource we used |
+| [presentation/](presentation/) | The 5-minute final presentation (PDF, PPTX, HTML) and the speaking scripts |
 
 ## Other ways to run
 
