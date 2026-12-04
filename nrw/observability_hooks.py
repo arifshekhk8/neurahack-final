@@ -21,3 +21,12 @@ def emit(kind: str, **fields) -> None:
     except ImportError:
         return
     log_event(kind, **fields)
+
+
+def install_middleware(app) -> None:
+    """Request metrics middleware from nrw.observability (Task 13) once it exists."""
+    try:
+        from nrw.observability import metrics_middleware
+    except ImportError:
+        return
+    metrics_middleware(app)
