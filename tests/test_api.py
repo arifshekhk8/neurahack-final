@@ -137,3 +137,29 @@ def test_cli_load_replay_status(tmp_path, monkeypatch, capsys):
     assert cli.main(["status"]) == 0
     assert "2025-12-01T18:00:00Z" in capsys.readouterr().out
     assert cli.main(["replay", "Z"]) == 1
+
+
+def test_dma_detail_has_card_and_bangla_alert(client):
+    body = client.get("/api/dma/DMA-GUL-014").json()
+    assert body["card_en"].startswith("PRIORITY CASE: DMA-GUL-014") and "DMA-GUL-014" in body["alert_bn"]
+    assert body["llm_text"] is None
+
+
+def test_llm_wording_on_request_falls_back_without_key(client, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    body = client.get("/api/dma/DMA-GUL-014?llm=1").json()
+    assert body["llm_source"] == "template" and body["llm_text"].startswith("PRIORITY CASE")
+
+
+def test_gauges_follow_queue_and_db(client):
+    from prometheus_client import REGISTRY
+    client.post("/api/scenarios/C/replay")
+    q = client.get("/api/queue").json()
+    assert REGISTRY.get_sample_value("nrw_review_required_items") == sum(i["review_required"] for i in q["items"])
+    assert REGISTRY.get_sample_value("nrw_stale_dmas") == 2
+    client.post("/api/admin/faults", json={"target": "db", "down": True})
+    client.get("/health")
+    assert REGISTRY.get_sample_value("nrw_db_up") == 0
+    client.post("/api/admin/faults", json={"target": "db", "down": False})
+    client.get("/health")
+    assert REGISTRY.get_sample_value("nrw_db_up") == 1

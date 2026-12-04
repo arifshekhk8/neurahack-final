@@ -30,3 +30,14 @@ def install_middleware(app) -> None:
     except ImportError:
         return
     metrics_middleware(app)
+
+
+def set_gauge(name: str, value: float) -> None:
+    """Set one of nrw.observability's gauges (DB_UP, REVIEW_REQUIRED, STALE_DMAS) if the module is present."""
+    try:
+        from nrw import observability
+    except ImportError:
+        return
+    gauge = getattr(observability, name, None)
+    if gauge is not None:
+        gauge.set(value)

@@ -26,7 +26,7 @@ from nrw.fusion import run_pipeline
 from nrw.ingest.loaders import ingest_rows, load_baseline, missing_columns, parse_bytes
 from nrw.ingest import scenarios
 from nrw.ingest.validate import ENTITIES
-from nrw.observability_hooks import emit, install_middleware
+from nrw.observability_hooks import emit, install_middleware, set_gauge
 from nrw.state import load_state
 
 
@@ -74,9 +74,11 @@ class Service:
     # ---- DB health -----------------------------------------------------------------------------------------------
     def db_ok(self) -> bool:
         if "db" in faults.active():
+            set_gauge("DB_UP", 0)
             return False
         ts, ok = self._db_ok_cache
         if time.monotonic() - ts < 1.0:
+            set_gauge("DB_UP", 1 if ok else 0)
             return ok
         try:
             with self.engine.connect() as c:
@@ -85,6 +87,7 @@ class Service:
         except Exception:
             ok = False
         self._db_ok_cache = (time.monotonic(), ok)
+        set_gauge("DB_UP", 1 if ok else 0)
         return ok
 
     def require_db(self) -> None:
@@ -109,6 +112,8 @@ class Service:
             self.snapshot = res
             self.snapshot_at = res.as_of
             self.role_health = self._role_health(res)
+            set_gauge("REVIEW_REQUIRED", sum(i.review_required for i in res.items))
+            set_gauge("STALE_DMAS", int(state.sensors[state.sensors.feed_status.isin(["stale", "offline"])].dma_id.nunique()))
             (self.settings.runtime / "snapshot.json").write_text(res.model_dump_json())
             return res
 
@@ -205,17 +210,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "read_only": q.read_only, "fallback": q.fallback}
 
     @app.get("/api/dma/{dma_id}")
-    def dma_detail(dma_id: str):
+    def dma_detail(dma_id: str, llm: int = 0):
         q = svc.queue()
         it = next((i for i in q.items if i.dma_id == dma_id), None)
         if it is None:
             raise HTTPException(404, f"Unknown DMA {dma_id}")
-        out = {"item": it.model_dump(), "card_en": None, "alert_bn": None, "llm_text": None}
+        out = {"item": it.model_dump(), "card_en": None, "alert_bn": None, "llm_text": None, "llm_source": None}
         try:
             from nrw import explain
             out["card_en"], out["alert_bn"] = explain.card_en(it), explain.alert_bn(it)
-        except Exception:
-            pass
+            if llm:  # only on request: it may call a paid API
+                out["llm_text"], out["llm_source"] = explain.llm_text(it, settings)
+        except Exception as e:
+            emit("explain_failed", dma_id=dma_id, reason=f"{type(e).__name__}: {e}"[:200])
         if not svc.db_ok():
             return {**out, "metrics": [], "reports": [], "work_orders": [], "pressure_events": [], "sensors": [],
                     "sites": [], "read_only": True}
