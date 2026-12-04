@@ -1,4 +1,4 @@
-"""Shared pydantic models: Evidence, RoleOutput, QueueItem, QueueResult, IngestReport, Rejection (Task 1). ARCHITECTURE.md §6."""
+"""Shared pydantic models: Evidence, RoleOutput, QueueItem, QueueResult, IngestReport, Rejection. ARCHITECTURE.md §6."""
 from __future__ import annotations
 
 from typing import Literal

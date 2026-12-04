@@ -1,4 +1,4 @@
-"""Role 4, Impact ranker + crew plan (Task 7). ARCHITECTURE.md §9.4.
+"""Role 4, Impact ranker + crew plan. ARCHITECTURE.md §9.4.
 
 Impact = 0.4 x critical sites + 0.2 x population + 0.25 x SLA urgency + 0.15 x excess loss volume.
 The crew plan is a capacity-limited greedy suggestion after fusion. It never assigns anything: every line says

@@ -1,5 +1,5 @@
-"""Thin bridge to nrw.observability (Meherab's Task 13). Falls back to safe local versions until that module exists,
-so ingest can log rejections now without waiting on another branch."""
+"""Thin bridge to nrw.observability: event logging and request metrics, with safe local fallbacks so that
+ingest can always log rejections."""
 from __future__ import annotations
 
 import json
@@ -24,7 +24,7 @@ def emit(kind: str, **fields) -> None:
 
 
 def install_middleware(app) -> None:
-    """Request metrics middleware from nrw.observability (Task 13) once it exists."""
+    """Request metrics middleware from nrw.observability once it exists."""
     try:
         from nrw.observability import metrics_middleware
     except ImportError:

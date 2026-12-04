@@ -1,4 +1,4 @@
-"""Role 3, Citizen reports NLP (Task 6). ARCHITECTURE.md §9.3.
+"""Role 3, Citizen reports NLP. ARCHITECTURE.md §9.3.
 
 Reads complaints in Bangla, English and Banglish without mistaking a viral post for the truth:
 normalise (Bangla digits, case, punctuation) -> fix the language label -> map to a DMA (hint, landmark alias, location)

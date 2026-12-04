@@ -1,4 +1,4 @@
-"""Schema + business validation with named rejection reasons (Task 2). ARCHITECTURE.md §5."""
+"""Schema + business validation with named rejection reasons. ARCHITECTURE.md §5."""
 from __future__ import annotations
 
 import json

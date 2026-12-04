@@ -7,7 +7,7 @@ from nrw.state import load_state
 
 @pytest.fixture
 def state_c(engine, settings):
-    """Baseline with Scenario C's sensor statuses written directly (Task 10 adds the real replay)."""
+    """Baseline with Scenario C's sensor statuses written directly."""
     db.upsert(engine, "sensors", [
         {"sensor_id": "SNS-GUL-14A", "dma_id": "DMA-GUL-014", "feed_status": "stale", "last_live_at": "2025-12-01T14:32:00Z"},
         {"sensor_id": "SNS-MDP-07B", "dma_id": "DMA-MDP-007", "feed_status": "offline", "last_live_at": "2025-12-01T10:05:00Z"},

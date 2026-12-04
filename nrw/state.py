@@ -1,4 +1,4 @@
-"""WorldState: one in-memory snapshot of all tables at the replay clock, given to every role (Task 1/2).
+"""WorldState: one in-memory snapshot of all tables at the replay clock, given to every role.
 ground_truth_tag is dropped here, so no role can ever see it."""
 from __future__ import annotations
 

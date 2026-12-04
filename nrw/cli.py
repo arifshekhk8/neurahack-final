@@ -1,4 +1,4 @@
-"""CLI: python -m nrw.cli load | replay <A-E> | reset | queue | status (Task 11).
+"""CLI: python -m nrw.cli load | replay <A-E> | reset | queue | status.
 
 Works directly on the database named by DATABASE_URL. If the API is running (API_URL, default
 http://localhost:8000) it is asked to refresh its cached queue afterwards.

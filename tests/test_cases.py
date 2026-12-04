@@ -30,7 +30,7 @@ def test_sync_is_idempotent(synced, result):
 
 def test_happy_path_audit(synced):
     cid = gul_case(synced)["case_id"]
-    cases.apply_action(synced, cid, "assign", "coordinator: Meherab", owner="crew_lead_night", crew_id="CREW-N1")
+    cases.apply_action(synced, cid, "assign", "coordinator-1", owner="crew_lead_night", crew_id="CREW-N1")
     for action in ("acknowledge", "start", "resolve", "close"):
         cases.apply_action(synced, cid, action, "crew_lead_night", note=f"{action} done")
     c = gul_case(synced)
@@ -38,7 +38,7 @@ def test_happy_path_audit(synced):
     steps = [(a["from_status"], a["to_status"]) for a in c["audit"]]
     assert steps == [("new", "assigned"), ("assigned", "acknowledged"), ("acknowledged", "in_progress"),
                      ("in_progress", "resolved"), ("resolved", "closed")]
-    assert c["audit"][0]["actor"] == "coordinator: Meherab" and c["audit"][0]["ts"] == "2025-12-01T16:30:00Z"
+    assert c["audit"][0]["actor"] == "coordinator-1" and c["audit"][0]["ts"] == "2025-12-01T16:30:00Z"
 
 
 def test_escalate_and_reassign(synced):

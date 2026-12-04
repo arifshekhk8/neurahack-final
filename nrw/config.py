@@ -1,4 +1,4 @@
-"""Settings read from the environment (Task 1). Paths, replay clock start, seeds, LLM switch. See ARCHITECTURE.md §3."""
+"""Settings read from the environment. Paths, replay clock start, seeds, LLM switch. See ARCHITECTURE.md §3."""
 from __future__ import annotations
 
 import os

@@ -1,4 +1,4 @@
-"""Task 12: English evidence card, Bangla alert, number guard and LLM fallback."""
+"""English evidence card, Bangla alert, number guard and LLM fallback."""
 from __future__ import annotations
 
 import dataclasses

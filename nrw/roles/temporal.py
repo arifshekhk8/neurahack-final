@@ -1,4 +1,4 @@
-"""Role 1, Temporal / NRW anomaly (Task 4). ARCHITECTURE.md §9.1.
+"""Role 1, Temporal / NRW anomaly. ARCHITECTURE.md §9.1.
 
 Per DMA, compare the latest day with the DMA's own robust 28-day baseline and name the pattern:
 - billing_artifact: consumption jumps while inflow stays flat and apparent loss goes negative (or flag billing_batch)

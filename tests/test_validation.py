@@ -1,4 +1,4 @@
-"""Task 16: synthetic validation set (never loaded into the live store) and the validation report."""
+"""synthetic validation set (never loaded into the live store) and the validation report."""
 import pytest
 
 from nrw import validation

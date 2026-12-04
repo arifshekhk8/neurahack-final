@@ -1,4 +1,4 @@
-"""Role 2, Hydraulic / stress (Task 5). ARCHITECTURE.md §9.2.
+"""Role 2, Hydraulic / stress. ARCHITECTURE.md §9.2.
 
 score = 0.6 x pressure + 0.4 x work-order stress
 - pressure: open or recently ended pressure events (low 0.3, medium 0.6, high 0.9; 12 h half-life after the end).

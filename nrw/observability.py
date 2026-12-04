@@ -1,4 +1,4 @@
-"""JSON event log with PII redaction, Prometheus metrics, health, fault switches (Task 13). ARCHITECTURE.md §14."""
+"""JSON event log with PII redaction, Prometheus metrics, health, fault switches. ARCHITECTURE.md §14."""
 from __future__ import annotations
 
 import json

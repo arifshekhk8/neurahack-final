@@ -1,4 +1,4 @@
-"""Evidence card (EN), Bangla alert, optional Claude wording with a number guard and template fallback (Task 12). ARCHITECTURE.md §12."""
+"""Evidence card (EN), Bangla alert, optional Claude wording with a number guard and template fallback. ARCHITECTURE.md §12."""
 from __future__ import annotations
 
 import hashlib

@@ -1,4 +1,4 @@
-"""Fusion policy layer (Task 8), version fusion-policy-1.0. ARCHITECTURE.md §10.
+"""Fusion policy layer, version fusion-policy-1.0. ARCHITECTURE.md §10.
 
 Combines the four roles into one ranked queue. Named rules handle conflict and missing data, and every item says
 how sure we are (confidence + band), whether a human must review it, what the safe next step is, and what is

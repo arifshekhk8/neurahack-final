@@ -1,7 +1,7 @@
-"""Leak priority console: the operator app (PLAN Task 14).
+"""Leak priority console: the operator app.
 
-Chosen at 12:40 after the team compared two builds; it folds in the best ideas of Saikat's version (commit 117bcd3).
-Simplified at 13:50 so anyone can use it: no sidebar, five big tabs, plain-language summaries first, details in tabs.
+Five big tabs (Priorities, Case details, Map, Practice scenarios, System health), plain-language summaries first,
+details in tabs. Role views for the crew lead and the NRW analyst live in ui/role_dashboards.py.
 
 Run:  API_URL=http://localhost:8000 streamlit run ui/app.py --server.port 8501
 Talks to the API only (ARCHITECTURE §13). One bar per area: length = priority, colours = which check pushed it up,

@@ -1,4 +1,4 @@
-"""Task 13: redaction, JSON event log and Prometheus metrics."""
+"""redaction, JSON event log and Prometheus metrics."""
 from __future__ import annotations
 
 import json

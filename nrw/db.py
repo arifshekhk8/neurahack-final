@@ -1,4 +1,4 @@
-"""Store via SQLAlchemy Core: PostgreSQL in Docker, SQLite in local tests. Schema, engine, small helpers (Task 1). ARCHITECTURE.md §4.
+"""Store via SQLAlchemy Core: PostgreSQL in Docker, SQLite in local tests. Schema, engine, small helpers. ARCHITECTURE.md §4.
 
 Portable SQL only: timestamps are ISO-8601 TEXT with Z, lists are JSON TEXT, upserts use ON CONFLICT (both databases).
 """

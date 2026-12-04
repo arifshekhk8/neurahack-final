@@ -1,4 +1,4 @@
-"""FastAPI app: queue, DMA detail, map, ingest, health, metrics, faults (Task 11). Endpoints in ARCHITECTURE.md §13.
+"""FastAPI app: queue, DMA detail, map, ingest, health, metrics, faults. Endpoints in ARCHITECTURE.md §13.
 
 Run: uvicorn nrw.api:app --host 0.0.0.0 --port 8000
 Fusion runs when data, the clock or a fault switch changes; GET /api/queue reads the cached result. When the DB is

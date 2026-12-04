@@ -91,7 +91,7 @@ def test_cases_opened_without_owner(client):
 
 def test_case_flow_via_api(client):
     cid = gul_case(client)["case_id"]
-    r = client.post(f"/api/cases/{cid}/actions", json={"action": "assign", "actor": "coordinator: Meherab",
+    r = client.post(f"/api/cases/{cid}/actions", json={"action": "assign", "actor": "coordinator-1",
                                                       "owner": "crew_lead_night", "crew_id": "CREW-N1",
                                                       "expected_status": "new"})
     assert r.status_code == 200 and r.json()["status"] == "assigned"

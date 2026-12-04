@@ -1,4 +1,4 @@
-"""Extended history generator: 42 days per DMA before its first real row, labelled source=generated (Task 3).
+"""Extended history generator: 42 days per DMA before its first real row, labelled source=generated.
 ARCHITECTURE.md §8. Run: python -m nrw.datagen  (writes data/generated/dma_metrics_history.csv)
 
 Method (documented in docs/DATA_NOTE.md): anchor on the DMA's first original row (C0, I0, N0, L0 = I0 - C0).

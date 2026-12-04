@@ -1,4 +1,4 @@
-"""Read CSV/JSON, normalise quirks, load the baseline pack into the store (Task 2). ARCHITECTURE.md §5."""
+"""Read CSV/JSON, normalise quirks, load the baseline pack into the store. ARCHITECTURE.md §5."""
 from __future__ import annotations
 
 import csv

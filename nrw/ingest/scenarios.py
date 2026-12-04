@@ -1,4 +1,4 @@
-"""Scenario replay A-E, reset to baseline, replay clock moves forward only (Task 10). ARCHITECTURE.md §7.
+"""Scenario replay A-E, reset to baseline, replay clock moves forward only. ARCHITECTURE.md §7.
 
 Each replay ingests its bundle with source="scenario_<ID>" and moves the replay clock to the latest timestamp in the
 bundle. Replaying twice changes nothing (upserts + forward-only clock). Scenario C applies sensor statuses and puts

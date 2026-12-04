@@ -140,7 +140,7 @@ def test_fault_switch_from_health_page(monkeypatch, api_url):
 
 
 def test_case_shows_latest_measurements_with_flags(monkeypatch, api_url):
-    """From Saikat's version: show the readings the system holds, when they were observed, and their flags (Scenario C)."""
+    """show the readings the system holds, when they were observed, and their flags (Scenario C)."""
     requests.post(api_url + "/api/scenarios/C/replay")
     at = run_app(monkeypatch, api_url, "Case")
     at.session_state["dma"] = "DMA-GUL-014"
@@ -153,7 +153,7 @@ def test_case_shows_latest_measurements_with_flags(monkeypatch, api_url):
 
 
 def test_queue_rows_show_points_per_role(monkeypatch, api_url):
-    """From Saikat's version: every queue row shows how many priority points each role contributed."""
+    """every queue row shows how many priority points each role contributed."""
     top = requests.get(api_url + "/api/queue").json()["items"][0]
     at = run_app(monkeypatch, api_url)
     txt = text_of(at)
@@ -162,7 +162,7 @@ def test_queue_rows_show_points_per_role(monkeypatch, api_url):
 
 
 def test_writes_disabled_while_database_is_down(monkeypatch, api_url):
-    """From Saikat's version: replay, reset and upload are disabled in read-only mode instead of failing on click."""
+    """replay, reset and upload are disabled in read-only mode instead of failing on click."""
     requests.post(api_url + "/api/admin/faults", json={"target": "db", "down": True})
     at = run_app(monkeypatch, api_url, "Scenarios")
     assert not at.exception

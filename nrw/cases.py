@@ -1,4 +1,4 @@
-"""Case workflow with human owners and an append-only audit trail; work-order update merge (Task 9). ARCHITECTURE.md §11.
+"""Case workflow with human owners and an append-only audit trail; work-order update merge. ARCHITECTURE.md §11.
 
 The system only ever OPENS a case (status "new", no owner) for a high-priority or review-required queue item.
 Assigning, acknowledging, escalating, resolving and closing are human actions with a named actor. Each transition is
