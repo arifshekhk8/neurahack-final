@@ -8,3 +8,4 @@ __pycache__/
 *.zip
 # Runtime state (SQLite DB, event log, cached snapshot) is re-created on every start
 data/runtime/
+.superpowers/
