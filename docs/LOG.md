@@ -32,7 +32,8 @@ Write a line after every milestone, validation run and decision. The README, doc
 
 | # | Time | What | Result | Takeaway |
 |---|---|---|---|---|
-| V1 | | | | |
+| V1 | 11:55 | Synthetic validation set (24 DMAs x 60 days, seed 7), production roles + fusion | Leak P 1.00 / R 0.88; billing 1.00 / 1.00 (unflagged too); heat P 0.17 / R 0.33; 0 leak calls on billing/heat days; R1 on 4/4 no-leak floods, 0/2 wrongly with leak; top-10 hit 0.80 | Two weaknesses: long leaks absorbed into baseline; demand surge fooled by weekday swings |
+| V2 | 12:05 | Same set after the two logic fixes | Leak P 1.00 / R 0.97; heat P 1.00 / R 0.67; top-10 hit 1.00, 0 false alarms; all 106 tests green incl. starter tags + holdout | Kept. Details in docs/VALIDATION.md |
 
 ## Load-test runs
 
