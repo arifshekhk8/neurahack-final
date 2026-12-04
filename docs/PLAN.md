@@ -4,9 +4,9 @@
 
 **Goal:** a deployed, observable operator platform that ingests the Data_Pack, runs four intelligence roles, fuses them into a ranked investigation queue with confidence and `review_required`, supports human-owned cases with audit, and replays scenarios A–E correctly (B and C live).
 
-**Architecture:** Python package `nrw/` (FastAPI + SQLite + pandas/scikit-learn) holds ingest, roles, fusion, cases and explanations. Streamlit `ui/` talks only to the API. Docker Compose runs api + ui + Prometheus. A replay clock (`as_of`) drives all freshness logic.
+**Architecture:** Python package `nrw/` (FastAPI + PostgreSQL via SQLAlchemy + pandas/scikit-learn; SQLite only for fast local tests) holds ingest, roles, fusion, cases and explanations. Streamlit `ui/` talks only to the API. Docker Compose runs api + ui + Postgres + Prometheus. A replay clock (`as_of`) drives all freshness logic.
 
-**Tech stack:** Python 3.11, FastAPI, Uvicorn, Pydantic, jsonschema, pandas, numpy, scikit-learn, scipy, prometheus-client, Streamlit, Anthropic SDK (optional wording), pytest, Locust, Docker Compose, Prometheus.
+**Tech stack:** Python 3.11, FastAPI, Uvicorn, Pydantic, SQLAlchemy 2 (Core), PostgreSQL 16 (psycopg 3), SQLite (tests), jsonschema, pandas, numpy, scikit-learn, scipy, prometheus-client, Streamlit, Anthropic SDK (optional wording), pytest, Locust, Docker Compose, Prometheus.
 
 **Spec:** [docs/problem_statement.pdf](problem_statement.pdf) (organisers), [ARCHITECTURE.md](ARCHITECTURE.md) (our design), [PROBLEM.md](PROBLEM.md) (our reading of it).
 
@@ -14,7 +14,8 @@
 
 ## Global constraints
 
-- CPU only. Python 3.11. `docker compose up --build` starts everything: API on 8000, UI on 8501, Prometheus on 9090.
+- CPU only. Python 3.11. `docker compose up --build` starts everything: API on 8000, UI on 8501, Prometheus on 9090, Postgres inside the compose network only.
+- Database access only through SQLAlchemy Core with portable SQL (TEXT timestamps and JSON, REAL, INTEGER; `ON CONFLICT` upserts). Docker runs PostgreSQL 16; tests run on SQLite unless `NRW_TEST_DATABASE_URL` is set (CI sets it to Postgres).
 - All timestamps are UTC ISO-8601 with `Z`. Show Bangladesh local time (UTC+6) next to them in the UI and the cards.
 - Freshness and shift checks use the replay clock `as_of`, **never** `datetime.now()`.
 - Original Data_Pack rows are never changed. Generated rows carry `source="generated"`, scenario rows `source="scenario_<ID>"`.
@@ -45,11 +46,12 @@ The five things a judge or operator is most likely to hit that the main tests do
 **Files:** fill `nrw/config.py`, `nrw/db.py`, `nrw/contracts.py`, `nrw/state.py`. Create `tests/conftest.py`, `tests/test_foundation.py`.
 
 **Interfaces (produces):**
-- `config.Settings` (dataclass): `data_pack: Path, runtime: Path, db_path: Path, history_csv: Path, baseline_as_of: str, history_days: int, seed: int, llm_enabled: bool, llm_model: str`. `config.get_settings(**overrides) -> Settings` reads the environment variables in ARCHITECTURE §3.
-- `db.connect(path: Path) -> sqlite3.Connection` (row factory = dict, WAL on), `db.init_schema(conn) -> None` (tables of §4), `db.get_as_of(conn) -> str`, `db.set_as_of(conn, ts: str) -> str` (forward only, returns the effective value), `db.set_global_status(conn, status: str)`, `db.get_faults(conn) -> set[str]`, `db.set_fault(conn, target: str, down: bool)`.
+- `config.Settings` (dataclass): `data_pack: Path, runtime: Path, database_url: str, history_csv: Path, baseline_as_of: str, history_days: int, seed: int, llm_enabled: bool, llm_model: str`. `config.get_settings(**overrides) -> Settings` reads the environment variables in ARCHITECTURE §3 (`DATABASE_URL` defaults to `sqlite:///data/runtime/nrw.db`).
+- `db.make_engine(url: str) -> sqlalchemy.Engine` (`pool_pre_ping=True`; on start, retry the first connection 5 times, 2 s apart), `db.metadata` (SQLAlchemy Core `Table`s of §4, portable types only), `db.init_schema(engine) -> None` (`metadata.create_all`), `db.get_as_of(engine) -> str`, `db.set_as_of(engine, ts: str) -> str` (forward only, returns the effective value), `db.set_global_status(engine, status: str)`, `db.upsert(engine, table: str, rows: list[dict], keys: list[str]) -> int` (`INSERT ... ON CONFLICT (keys) DO UPDATE`, the same SQL on Postgres and SQLite).
+- `faults.set_fault(target: str, down: bool) -> None`, `faults.active() -> set[str]`, `faults.TARGETS = ("temporal", "hydraulic", "reports", "impact", "fusion", "llm", "db")`. Kept in process memory so they work while the DB is down.
 - `contracts`: `Evidence, RoleOutput, QueueItem, QueueResult, Rejection, IngestReport`, exactly as in §6.
-- `state.WorldState` (dataclass): `as_of: pd.Timestamp, global_ingest_status: str, faults: set[str]`, DataFrames `dma_master, metrics, reports, work_orders, pressure_events, sensors, critical_sites, crews, landmarks`, `polygons: dict[str, list[tuple[float, float]]]`. `state.load_state(conn, pack_dir: Path) -> WorldState`, with `ground_truth_tag` dropped from `metrics`.
-- `tests/conftest.py` fixtures: `settings` (tmp runtime), `conn` (schema + baseline loaded, from Task 2), `state` (`load_state` at the baseline clock), `state_at` (factory: `state_at("2025-11-30T12:00:00Z") -> WorldState` with `as_of` set), `result` (pipeline output, from Task 8), helper `item(result, dma_id) -> QueueItem`.
+- `state.WorldState` (dataclass): `as_of: pd.Timestamp, global_ingest_status: str, faults: set[str]`, DataFrames `dma_master, metrics, reports, work_orders, pressure_events, sensors, critical_sites, crews, landmarks`, `polygons: dict[str, list[tuple[float, float]]]`. `state.load_state(engine, pack_dir: Path) -> WorldState` (reads with `pd.read_sql` on the engine, takes `faults.active()`), with `ground_truth_tag` dropped from `metrics`.
+- `tests/conftest.py` fixtures: `settings` (tmp runtime; `database_url = os.environ.get("NRW_TEST_DATABASE_URL", f"sqlite:///{tmp_path}/t.db")`, so CI can run the same tests on Postgres), `engine` (schema + baseline loaded, from Task 2), `state` (`load_state` at the baseline clock), `state_at` (factory: `state_at("2025-11-30T12:00:00Z") -> WorldState` with `as_of` set), `result` (pipeline output, from Task 8), helper `item(result, dma_id) -> QueueItem`.
 
 - [ ] **Step 1: Write the failing tests**
 ```python
@@ -71,19 +73,19 @@ def test_queue_item_contract_round_trips():             # QueueItem(**example).m
 
 **Interfaces:**
 - Consumes: Task 1 `db`, `contracts`.
-- Produces: `validate.ENTITIES: dict[str, str]` (entity → schema file name), `validate.validate_rows(entity: str, rows: list[dict], known_dmas: set[str]) -> tuple[list[dict], list[Rejection]]` using the reason codes of §5. `loaders.read_rows(path: Path) -> list[dict]` (CSV or JSON, raises `ValueError` on empty or undecodable input), `loaders.normalise(entity: str, row: dict) -> dict`, `loaders.ingest_rows(conn, entity: str, rows: list[dict], source: str, source_file: str) -> IngestReport` (upsert, rejections logged), `loaders.load_baseline(conn, settings) -> list[IngestReport]` (8 sample files, sensors from pressure events, then `history_csv`).
+- Produces: `validate.ENTITIES: dict[str, str]` (entity → schema file name), `validate.validate_rows(entity: str, rows: list[dict], known_dmas: set[str]) -> tuple[list[dict], list[Rejection]]` using the reason codes of §5. `loaders.read_rows(path: Path) -> list[dict]` (CSV or JSON, raises `ValueError` on empty or undecodable input), `loaders.normalise(entity: str, row: dict) -> dict`, `loaders.ingest_rows(engine, entity: str, rows: list[dict], source: str, source_file: str) -> IngestReport` (upsert, rejections logged), `loaders.load_baseline(engine, settings) -> list[IngestReport]` (8 sample files, sensors from pressure events, then `history_csv`).
 
 - [ ] **Step 1: Write the failing tests**
 ```python
-def test_invalid_ingest_rejects_all_six(conn, settings):
-    rep = ingest_rows(conn, "dma_metrics", read_rows(PACK/"samples/invalid_ingest.csv"), "upload", "invalid_ingest.csv")
+def test_invalid_ingest_rejects_all_six(engine, settings):
+    rep = ingest_rows(engine, "dma_metrics", read_rows(PACK/"samples/invalid_ingest.csv"), "upload", "invalid_ingest.csv")
     assert rep.accepted == 0 and rep.rejected == 6
     assert {r.reason for r in rep.rejections} == {"negative_value","bad_timestamp","unknown_dma","unknown_flag","not_a_number","missing_dma_id"}
-    assert count(conn, "ingest_rejections") == 6
-def test_baseline_counts(conn):          # dma_master 8, original metrics 16, reports 5, work_orders 4, pressure 3, sites 5, crews 5, landmarks 8
-def test_flags_split_and_null_literal(conn):  # normalise(...,"stale|estimated") -> ["stale","estimated"]; WO-9100 assignee_role is None
-def test_reingest_is_idempotent(conn, settings):  # ingest samples/dma_metrics.csv again -> original metric count still 16
-def test_state_drops_ground_truth(conn, settings):  # "ground_truth_tag" not in load_state(conn, PACK).metrics.columns
+    assert count(engine, "ingest_rejections") == 6
+def test_baseline_counts(engine):          # dma_master 8, original metrics 16, reports 5, work_orders 4, pressure 3, sites 5, crews 5, landmarks 8
+def test_flags_split_and_null_literal(engine):  # normalise(...,"stale|estimated") -> ["stale","estimated"]; WO-9100 assignee_role is None
+def test_reingest_is_idempotent(engine, settings):  # ingest samples/dma_metrics.csv again -> original metric count still 16
+def test_state_drops_ground_truth(engine, settings):  # "ground_truth_tag" not in load_state(engine, PACK).metrics.columns
 ```
 - [ ] **Step 2:** run → FAIL
 - [ ] **Step 3:** implement. Validate with `jsonschema.Draft202012Validator` on the schema in `data/Data_Pack/schemas/`, after `normalise`. Business checks happen before the schema check, so the specific reason wins over `schema_violation`.
@@ -101,7 +103,7 @@ def test_state_drops_ground_truth(conn, settings):  # "ground_truth_tag" not in 
 ```python
 def test_history_window_and_labels():   # GUL: 42 rows, first 2025-10-17, last 2025-11-27; UTT last 2025-11-30; all source=="generated", flags==["ok"]
 def test_history_physics():             # all night_flow < inflow/24; per-DMA median(inflow-consumption) within 15% of anchor L0; same seed -> identical frame
-def test_originals_unchanged(conn):     # DB rows with source=="original" equal samples/dma_metrics.csv values
+def test_originals_unchanged(engine):     # DB rows with source=="original" equal samples/dma_metrics.csv values
 ```
 - [ ] **Step 2:** run → FAIL · **Step 3:** implement, then run `python -m nrw.datagen` to write the CSV · **Step 4:** run → PASS
 - [ ] **Step 5:** commit `Generate labelled 42-day metric history`
@@ -119,8 +121,8 @@ def test_gul_leak_detected(state):      # score >= 0.6; patterns & {"physical_lo
 def test_mdp_leak(state):               # MDP-007 "physical_loss_suspected" in patterns, score >= 0.8
 def test_billing_day_is_artifact(state_at):   # as_of 2025-11-30T12:00Z -> DHN patterns contain "billing_artifact", score <= 0.1
 def test_quiet_dmas_low(state):         # UTT-011, BRD-005, MOT-012, MDP-019, JTR-002, DHN-003 score < 0.3
-def test_ground_truth_agreement(conn, settings):  # each original row with a tag: at that day, patterns & TAG_TO_PATTERN[tag] is non-empty
-def test_holdout_injection_self_test(conn, settings):
+def test_ground_truth_agreement(engine, settings):  # each original row with a tag: at that day, patterns & TAG_TO_PATTERN[tag] is non-empty
+def test_holdout_injection_self_test(engine, settings):
     # fill missing fields of each holdout row from that DMA's last known row (flags ["ok"], source "holdout"),
     # ingest, run at its ts, and check the patterns against TAG_TO_PATTERN for its ground_truth_tag
 ```
@@ -195,7 +197,7 @@ def test_no_crew_after_shift(state_at):  # as_of 2025-12-03T00:00Z -> no "CREW-N
 def test_baseline_top2(result):            assert {result.items[0].dma_id, result.items[1].dma_id} == {"DMA-MDP-007", "DMA-GUL-014"}
 def test_factors_sum_to_priority(result):  # every item: abs(sum(factors.values()) - priority) < 0.01
 def test_review_required_rule(result):     # every item with confidence < 0.6 has review_required True
-def test_role_down_r6(conn, settings):     # set_fault("reports", True) -> every item caveats contain "gap: reports role unavailable";
+def test_role_down_r6(engine, settings):     # set_fault("reports", True) -> every item caveats contain "gap: reports role unavailable";
                                            # "R6_role_down" in rules_fired; GUL confidence lower than without the fault
 def test_fallback_when_fusion_raises(monkeypatch, state):  # fuse raises -> result.fallback; all items review_required
 def test_versions(result):                 # result.policy_version == "fusion-policy-1.0"; result.model_version == "roles-1.0"
@@ -208,16 +210,18 @@ def test_versions(result):                 # result.policy_version == "fusion-po
 
 **Files:** fill `nrw/cases.py`. Test: `tests/test_cases.py`.
 
-**Interfaces:** `TRANSITIONS: dict[str, dict[str, str]]` (action → {from_status: to_status}); `class TransitionError(Exception)`; `sync_cases(conn, items: list[QueueItem]) -> None`; `apply_action(conn, case_id: str, action: str, actor: str, note: str = "", owner: str | None = None, crew_id: str | None = None) -> dict`; `merge_wo_update(conn, update: dict, actor: str) -> None`; `list_cases(conn) -> list[dict]`; `export_audit(conn, fmt: Literal["csv", "json"]) -> str`. States and audit row fields in §11.
+**Interfaces:** `TRANSITIONS: dict[str, dict[str, str]]` (action → {from_status: to_status}); `class TransitionError(Exception)`; `sync_cases(engine, items: list[QueueItem]) -> None`; `apply_action(engine, case_id: str, action: str, actor: str, note: str = "", owner: str | None = None, crew_id: str | None = None) -> dict`; `merge_wo_update(engine, update: dict, actor: str) -> None`; `list_cases(engine) -> list[dict]`; `export_audit(engine, fmt: Literal["csv", "json"]) -> str`. States and audit row fields in §11.
 
 - [ ] **Step 1: Write the failing tests**
 ```python
-def test_system_never_assigns(conn, result):   # after sync_cases: every case status "new", owner None
-def test_happy_path_audit(conn, result):       # GUL case: assign(owner="crew_lead_night", crew_id="CREW-N1", actor="coordinator") -> acknowledge -> start
+def test_system_never_assigns(engine, result):   # after sync_cases: every case status "new", owner None
+def test_happy_path_audit(engine, result):       # GUL case: assign(owner="crew_lead_night", crew_id="CREW-N1", actor="coordinator") -> acknowledge -> start
                                                # -> resolve -> close; 5 audit rows in order with correct from/to and actor
-def test_illegal_transition(conn, result):     # "resolve" on a "new" case raises TransitionError
-def test_action_on_closed_case_is_refused(conn, result):  # any action on a closed case raises TransitionError; audit row count unchanged
-def test_merge_wo_update(conn):                # merge scenario E json: WO-8831 status "closed", closed_at "2025-12-01T20:15:00Z",
+def test_illegal_transition(engine, result):     # "resolve" on a "new" case raises TransitionError
+def test_action_on_closed_case_is_refused(engine, result):  # any action on a closed case raises TransitionError; audit row count unchanged
+def test_stale_status_is_refused(engine, result):  # two "assign" calls built from the same "new" status: the second raises TransitionError
+                                                   # (conditional UPDATE ... WHERE status = :from matched 0 rows); only 1 audit row
+def test_merge_wo_update(engine):                # merge scenario E json: WO-8831 status "closed", closed_at "2025-12-01T20:15:00Z",
                                                # resolution_code "leak_repaired", notes kept, assignee_role "crew_lead_night"; wo_history >= 4 rows
 ```
 - [ ] **Step 2:** run → FAIL · **Step 3:** implement · **Step 4:** run → PASS
@@ -228,7 +232,7 @@ def test_merge_wo_update(conn):                # merge scenario E json: WO-8831 
 
 **Files:** fill `nrw/ingest/scenarios.py`. Test: `tests/test_scenarios.py` (the acceptance tests).
 
-**Interfaces:** `SCENARIOS: dict[str, list[str]]` (ID → files); `replay(conn, scenario_id: str, settings) -> list[IngestReport]` (ingests with `source="scenario_<ID>"`, applies the Scenario C sensor and flag rules, merges the Scenario E WO update through `cases.merge_wo_update`, moves `as_of` forward per §7); `reset(conn, settings) -> None`.
+**Interfaces:** `SCENARIOS: dict[str, list[str]]` (ID → files); `replay(engine, scenario_id: str, settings) -> list[IngestReport]` (ingests with `source="scenario_<ID>"`, applies the Scenario C sensor and flag rules, merges the Scenario E WO update through `cases.merge_wo_update`, moves `as_of` forward per §7); `reset(engine, settings) -> None`.
 
 - [ ] **Step 1: Write the failing tests**, one per row of the §7 table, using its exact values:
 ```python
@@ -327,18 +331,19 @@ def test_metrics_exposed():        # prometheus_client.generate_latest() contain
 
 **Files:** create `deploy/Dockerfile`, `docker-compose.yml`, `deploy/prometheus.yml`, `.dockerignore`, `Makefile`.
 
-**Decisions:** one image (`python:3.11-slim`, `pip install -r requirements.txt`) used by `api` and `ui`. `api` has a healthcheck on `/health`, and `ui` depends on it being healthy. Mount `data/runtime` as a named volume. `env_file: .env` is optional (`required: false`). Makefile targets: `up` (`docker compose up --build -d`), `down`, `logs`, `dev` (local uvicorn + streamlit), `test`, `replay S=B`, `reset`, `loadtest`.
+**Decisions:** one image (`python:3.11-slim`, `pip install -r requirements.txt`) used by `api` and `ui`. A `db` service (`postgres:16-alpine`, named volume `pgdata`, healthcheck `pg_isready`, no host port) with `POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-nrw_local_only}`. `api` gets `DATABASE_URL=postgresql+psycopg://nrw:${POSTGRES_PASSWORD:-nrw_local_only}@db:5432/nrw`, depends on `db` being healthy, and has a healthcheck on `/health`; `ui` depends on `api` being healthy. Mount `data/runtime` as a named volume. `env_file: .env` is optional (`required: false`). Makefile targets: `up` (`docker compose up --build -d`), `down`, `logs`, `dev` (local uvicorn + streamlit), `test`, `replay S=B`, `reset`, `loadtest`.
 
 - [ ] **Step 1:** `docker compose up --build -d` → three containers running
 - [ ] **Step 2:** verify: `curl -s localhost:8000/health` shows `"status":"ok"`; `curl -s -o /dev/null -w "%{http_code}" localhost:8501` → 200; `curl -s localhost:9090/-/ready` → ready; Prometheus target `api` is UP
 - [ ] **Step 3:** `make replay S=C` → `curl -s localhost:8000/api/queue` shows `"global_ingest_status":"degraded"`
-- [ ] **Step 4:** fresh clone into `/tmp/fresh` and run `docker compose up --build` from there with no `.env` → healthy
-- [ ] **Step 5:** commit `Add Docker Compose deployment with Prometheus`
+- [ ] **Step 4 (real DB outage, the resilience demo):** `docker compose stop db` → `/api/queue` still 200 with `"read_only":true`, `/health` shows `db: down`, case actions return 503, the UI shows the snapshot banner. `docker compose start db` → within 10 s `/health` shows `db: ok` and `read_only` is false again
+- [ ] **Step 5:** fresh clone into `/tmp/fresh` and run `docker compose up --build` from there with no `.env` → healthy
+- [ ] **Step 6:** commit `Add Docker Compose deployment with Postgres and Prometheus`
 
 ### Task 16: Validation set and report
 **Owner:** Saikat · **Timebox:** 40 min · after Task 14 part 1; needs Tasks 4–8
 
-**Files:** fill `nrw/datagen.py` (`generate_validation_set`), create `nrw/validation.py`, `docs/VALIDATION.md`. Test: `tests/test_validation.py`.
+**Files:** create `nrw/validation.py` (holds `generate_validation_set` too, so it never collides with Task 3 in `datagen.py`), `docs/VALIDATION.md`. Test: `tests/test_validation.py`.
 
 **Interfaces:** `generate_validation_set(seed: int = 7) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]` (metrics, reports, labels with `dma_id, day, event_type`); `validation.main() -> dict` (per-role precision and recall per event type, fusion top-3 hit rate, false-positive rate on billing and heat days), which writes the tables into `docs/VALIDATION.md`.
 
@@ -365,7 +370,7 @@ def test_metrics_exposed():        # prometheus_client.generate_latest() contain
 - **DATA_NOTE:** what we generated and how (§8), seeds, labels, assumptions (weekday factors, noise levels, anchors), the quirks we handle (§5), how `ground_truth_tag` and the holdout are used, limitations (synthetic, short starter data, 2 polygons only, no real hydraulics).
 - **RESPONSIBLE_DESIGN:** human review boundaries (what the system never does), when `review_required` fires, the wording rules, documented false positives (billing spike, demand surge, viral reports) with screenshots, PII handling, the LLM limits.
 - **DEMO_SCRIPT:** click-by-click for B and C (and B+C together): what to say, and the expected numbers from the §7 table.
-- **CI:** GitHub Actions on push: set up Python 3.11, `pip install -r requirements-dev.txt`, `pytest -q`.
+- **CI:** GitHub Actions on push: a `postgres:16` service; set up Python 3.11, `pip install -r requirements-dev.txt`, `pytest -q` with `NRW_TEST_DATABASE_URL=postgresql+psycopg://...` (the same tests then run on Postgres; locally they run on SQLite).
 - [ ] Verify: someone who did not write the code follows the README on a fresh clone and gets the queue up. Commit `Add data note, responsible design note, demo script and CI`.
 
 ---

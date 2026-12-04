@@ -7,6 +7,7 @@ You are helping team Token Effort in the NeuraHack 2026 Final (Fri 4 Dec 2026, *
 - `docs/PLAN.md`: the tasks. Work on **one task at a time**, test first, using its Files and Interfaces blocks.
 - `docs/PROBLEM.md` and `docs/RULES.md`: the brief and its rules. The organisers' PDF is `docs/problem_statement.pdf`.
 - `docs/GAMEPLAN.md`: owners and timeline. **Feature freeze at 15:30**: after that, only fixes, documents and rehearsal.
+- **Working for Meherab or Saikat?** Read `team/<name>/README.md` first. Work on branch `<name>` only, touch only the files listed there, and open a pull request. **Never push to `main`**; Arif reviews and merges.
 
 ## Hard rules (breaking these costs marks or the demo)
 1. **Suggest, never act.** No code may assign a case, dispatch a crew, change billing or control anything automatically. Only a named human action through the API changes a case.

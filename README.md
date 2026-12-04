@@ -12,7 +12,7 @@ Prerequisites: Docker Desktop (with Compose v2), about 2 GB free. No API key nee
 
 ```bash
 git clone https://github.com/arifshekhk8/neurahack-final.git && cd neurahack-final
-docker compose up --build          # API :8000 · operator UI :8501 · Prometheus :9090
+docker compose up --build          # API :8000 · operator UI :8501 · Prometheus :9090 · Postgres (internal)
 ```
 
 On start the API loads the Data_Pack baseline from `data/Data_Pack/` and the labelled generated history from `data/generated/`, then runs the fusion. Check health with `curl -s localhost:8000/health`, or open http://localhost:8501.
@@ -33,6 +33,7 @@ On start the API loads the Data_Pack baseline from `data/Data_Pack/` and the lab
 | [docs/CHECKLIST.md](docs/CHECKLIST.md) | Pre-demo checklist, deliverables, submission check |
 | [docs/DECLARATIONS.md](docs/DECLARATIONS.md) | Every external resource we use |
 | [docs/LOG.md](docs/LOG.md) | Decisions, checkpoints, validation and load-test runs |
+| [team/](team/README.md) | Briefs for Meherab and Saikat, and how their branches get reviewed and merged |
 | `docs/DATA_NOTE.md`, `docs/RESPONSIBLE_DESIGN.md`, `docs/VALIDATION.md`, `docs/LOADTEST.md`, `docs/DEMO_SCRIPT.md` | Judged deliverables (written during the day) |
 | [docs/problem_statement.pdf](docs/problem_statement.pdf) | The organisers' brief |
 
@@ -53,8 +54,9 @@ loadtest/            Locust file + results
 tests/               pytest: ingest, roles, fusion, cases, scenarios A-E, API
 data/Data_Pack/      organisers' pack, unchanged (synthetic)
 data/generated/      our labelled extended history (synthetic, seed 42)
-data/runtime/        SQLite DB and event log (git-ignored, re-created on start)
+data/runtime/        event log, cached queue snapshot, and the SQLite DB when run without Docker (git-ignored)
 docs/                plans, judged documents, log
+team/                per-person briefs (meherab/, saikat/) and the branch + review flow
 ```
 
 ## Responsible design in one paragraph

@@ -17,7 +17,7 @@ flowchart LR
     U[Upload / API ingest]
   end
   P & G & S & U --> V[Ingest + schema validation<br/>reject + log bad rows]
-  V --> DB[(SQLite store<br/>+ audit tables)]
+  V --> DB[(PostgreSQL store<br/>+ audit tables)]
   DB --> W[WorldState at replay clock as_of]
   W --> R1[Role 1 Temporal / NRW anomaly]
   W --> R2[Role 2 Hydraulic / stress]
@@ -42,13 +42,16 @@ Fusion runs whenever data, the clock or a fault switch changes. `GET /api/queue`
 |---|---|---|---|
 | `api` | 8000 | `deploy/Dockerfile`, `uvicorn nrw.api:app` | On start: create DB, load baseline + generated history, run fusion. Healthcheck `GET /health` |
 | `ui` | 8501 | same image, `streamlit run ui/app.py` | Reads `API_URL=http://api:8000`. Talks to the API only |
+| `db` | 5432 (compose network only) | `postgres:16-alpine`, named volume `pgdata` | Healthcheck `pg_isready`. `api` waits for it to be healthy, then retries its first connection 5 × 2 s |
 | `prometheus` | 9090 | `prom/prometheus` + `deploy/prometheus.yml` | Scrapes `api:8000/metrics` every 5 s |
 
 One command: `docker compose up --build`. Local fallback without Docker: `make dev` (uvicorn + streamlit from `.venv`).
 
-Settings (`nrw/config.py`, from the environment): `NRW_DATA_PACK=data/Data_Pack`, `NRW_RUNTIME=data/runtime`, `NRW_BASELINE_AS_OF=2025-12-01T16:30:00Z`, `NRW_HISTORY_DAYS=42`, `NRW_SEED=42`, `NRW_LLM_ENABLED=1`, `NRW_LLM_MODEL=claude-haiku-5-5`, `ANTHROPIC_API_KEY` (optional).
+Settings (`nrw/config.py`, from the environment): `DATABASE_URL` (compose: `postgresql+psycopg://nrw:$POSTGRES_PASSWORD@db:5432/nrw`; default without Docker and in tests: `sqlite:///data/runtime/nrw.db`), `POSTGRES_PASSWORD` (compose default `nrw_local_only`, override in `.env`), `NRW_DATA_PACK=data/Data_Pack`, `NRW_RUNTIME=data/runtime`, `NRW_BASELINE_AS_OF=2025-12-01T16:30:00Z`, `NRW_HISTORY_DAYS=42`, `NRW_SEED=42`, `NRW_LLM_ENABLED=1`, `NRW_LLM_MODEL=claude-haiku-5-5`, `ANTHROPIC_API_KEY` (optional).
 
-## 4. Store (SQLite, `data/runtime/nrw.db`)
+## 4. Store (PostgreSQL 16 in Docker; SQLite for local tests)
+
+Why Postgres: a real database service in the compose stack, so the "DB issue" resilience case can be shown live (`docker compose stop db`), case actions are safe with two operators at once (transactions + conditional updates), and the load test hits a production-like path. All access goes through **SQLAlchemy Core** with portable SQL only (TEXT for ISO-8601 timestamps and JSON lists, REAL, INTEGER; upserts with `INSERT ... ON CONFLICT ... DO UPDATE`, which both databases accept), so the test suite runs on SQLite locally and on Postgres in CI. Roles read through `pd.read_sql` on the engine. `pool_pre_ping=True` reconnects after a DB restart.
 
 | Table | Key columns | Notes |
 |---|---|---|
@@ -61,7 +64,7 @@ Settings (`nrw/config.py`, from the environment): `NRW_DATA_PACK=data/Data_Pack`
 | `sensors` | `sensor_id, dma_id, feed_status, last_live_at` | Baseline: from `pressure_events.feed_status`, `last_live_at = NULL` (live) |
 | `cases`, `case_audit` | see §11 | Audit is append-only |
 | `ingest_rejections` | `ts, entity, source_file, row_number, reason, field, raw_redacted` | |
-| `state` | `as_of, global_ingest_status, faults (JSON)` | One row |
+| `state` | `as_of, global_ingest_status` | One row. Fault switches live in API memory (`nrw/faults.py`), so they work while the DB is down |
 
 ## 5. Ingest and validation
 
@@ -154,7 +157,7 @@ Scenario C detail: apply each sensor's `feed_status` and `last_live_at`. For `dm
 - **Daily values:** consumption = C0 × weekday factor (Fri 0.96, Sat 0.98, else 1.00) × (1 + N(0, 0.015)); inflow = consumption + L0 × (1 + N(0, 0.08)); night flow = N0 × (1 + N(0, 0.02)). Always night flow < inflow / 24.
 - **Labels:** `flags=["ok"]`, `source="generated"`, `ground_truth_tag="generated_normal"`. Original rows unchanged.
 
-**Validation set (never loaded into the live store):** `generate_validation_set(seed=7)` creates 20 synthetic DMAs × 60 days with injected, labelled events: leak ramp (night flow +8 to +40% over 1–5 days, inflow up, consumption flat), leak step, billing batch (consumption +20 to +40%, inflow flat), heat surge (consumption and inflow +5 to +12% together), report flood with and without a real leak, and stale feed. We report per-role precision and recall and the fusion's top-k hit rate in `docs/VALIDATION.md`. The starter `ground_truth_tag` values and `samples/holdout_injection.csv` are used **only** to score, in tests.
+**Validation set (never loaded into the live store):** `nrw/validation.py: generate_validation_set(seed=7)` creates 20 synthetic DMAs × 60 days with injected, labelled events: leak ramp (night flow +8 to +40% over 1–5 days, inflow up, consumption flat), leak step, billing batch (consumption +20 to +40%, inflow flat), heat surge (consumption and inflow +5 to +12% together), report flood with and without a real leak, and stale feed. We report per-role precision and recall and the fusion's top-k hit rate in `docs/VALIDATION.md`. The starter `ground_truth_tag` values and `samples/holdout_injection.csv` are used **only** to score, in tests.
 
 ## 9. Intelligence roles
 
@@ -233,6 +236,7 @@ Every fusion run writes a `fusion_run` event (as_of, role statuses, rules fired,
 - One open case per DMA. Fusion opens it as `new`, with no owner, when priority ≥ 40 or `review_required`. **The system never assigns.**
 - **States:** `new → assigned → acknowledged → in_progress → resolved → closed`. `escalated` is reachable from assigned, acknowledged or in_progress, and goes back to assigned. Any other transition is refused with HTTP 409.
 - **Actions** `POST /api/cases/{id}/actions {action, actor, note, owner?, crew_id?}`: `assign` (needs owner and optional crew), `acknowledge`, `start`, `escalate`, `resolve`, `close`.
+- **Two operators at once:** each transition is one transaction: `UPDATE cases SET status=:to, owner=... WHERE case_id=:id AND status=:from`. If it matches 0 rows, someone else changed the case first, so we answer 409 and write no audit row.
 - **Audit row** per change: `case_id, ts (as_of), wall_ts, actor, action, from_status, to_status, note, policy_version, evidence_hash`. Export as CSV or JSON from `GET /api/audit/export`.
 - **Work-order update** (Scenario E): merge by `wo_id` and keep all other fields. Write each changed field to `wo_history`. If the DMA's open case is linked, close it with actor `system:wo_update WO-8831` and the resolution in the note; the owner is kept.
 
@@ -281,11 +285,11 @@ Humans decide: dispatch tonight or not; excavate or not.
 | Invalid ingest | Reject and log with a reason code | Upload `invalid_ingest.csv` |
 | Low confidence | `review_required`, no crew suggestion, never auto-dispatch | Scenario B |
 | Stale feed | Per-DMA degraded mode (R3) | Scenario C |
-| DB issue | Serve the last good snapshot read-only with a "snapshot from HH:MM" banner; case actions return 503 | Switch "db down" |
+| DB issue | Serve the last good snapshot read-only with a "snapshot from HH:MM" banner; case actions return 503; `/health` shows `db: down`; reconnects by itself when the DB is back | **Live: `docker compose stop db`**, then `start db` (switch "db down" as a backup) |
 | LLM down / no key | Template text | Switch "llm down" |
 
 - **Event log:** JSON lines to stdout and `data/runtime/events.jsonl`. Types: `ingest_accepted`, `ingest_rejected`, `scenario_replayed`, `fusion_run`, `rule_fired`, `case_transition`, `role_failure`, `fallback_used`, `llm_call`. `redact()` masks phone numbers (`01XXXXXXXXX`, `+880…`) and emails. Report text is never logged in full (first 40 characters after redaction).
-- **Metrics:** `nrw_http_requests_total{path,status}`, `nrw_http_request_seconds` (histogram), `nrw_ingest_rows_total{entity,result}`, `nrw_fusion_runs_total`, `nrw_fusion_seconds`, `nrw_role_up{role}`, `nrw_review_required_items`, `nrw_stale_dmas`, `nrw_case_transitions_total{action}`, `nrw_llm_calls_total{result}`.
+- **Metrics:** `nrw_http_requests_total{path,status}`, `nrw_http_request_seconds` (histogram), `nrw_ingest_rows_total{entity,result}`, `nrw_fusion_runs_total`, `nrw_fusion_seconds`, `nrw_role_up{role}`, `nrw_review_required_items`, `nrw_stale_dmas`, `nrw_case_transitions_total{action}`, `nrw_llm_calls_total{result}`, `nrw_db_up`.
 - **Hygiene:** secrets only from `.env` and never logged; input validated on every endpoint; pydantic models on request bodies.
 
 ## 15. Load test (`loadtest/locustfile.py`)

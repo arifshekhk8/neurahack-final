@@ -17,7 +17,7 @@ Each stream works in its own files (see the File lines in PLAN.md), so merges st
 | Time | Phase | Done when (checkpoint) |
 |---|---|---|
 | 10:00–10:50 | Read, analyse, plan, restructure the repo, reinstall Docker | ✅ Plan agreed, roles confirmed |
-| 10:50–12:15 | **Thin slice end to end.** Arif: Tasks 1, 2, 3, 4, a thin 8 (temporal + impact), then `/health` and `/api/queue` by **11:45**. Saikat: queue page on mock JSON, then live. Meherab: Dockerfile + compose against the API; Task 13; DATA_NOTE draft | **CP1 12:15:** `docker compose up` shows a ranked queue with factors in the UI. Tag `good-1215` |
+| 10:50–12:15 | **Thin slice end to end.** Arif: Tasks 1, 2, 3, 4, a thin 8 (temporal + impact), then `/health` and `/api/queue` by **11:45**. Saikat: queue page on mock JSON, then live. Meherab: Dockerfile + compose (api, ui, Postgres, Prometheus) against the API; Task 13; DATA_NOTE draft | **CP1 12:15:** `docker compose up` shows a ranked queue with factors in the UI. Tag `good-1215` |
 | 12:15–13:45 | **Scenarios and cases.** Arif: Tasks 5, 6, 7, full 8, 9, 10, rest of 11. Saikat: case page + scenario page. Meherab: Task 12, Prometheus, RESPONSIBLE_DESIGN draft | **CP2 13:45:** B and C replay correctly in the UI; one case goes assign → acknowledge → close with audit. Tag `good-1345` |
 | 13:00–14:00 | Lunch in shifts (never all away; one person always has the stack running) | |
 | 13:45–15:30 | **Resilience, proof, polish.** Fault switches and fallback demo; A, D, E; map; Bangla alert in the UI; LLM wording (if time); Task 16 validation numbers; Task 17 load test; CI | **CP3 15:15:** every line of [CHECKLIST.md](CHECKLIST.md) §1 can be shown live. Tag `good-1515` |
@@ -43,7 +43,7 @@ Presentation: planned later (after submission), see [PRESENTATION.md](PRESENTATI
 - **Stand-up every 45 minutes** (5 min): what works now, the blocker, the next task. The leader keeps time.
 - **One group chat** for links and decisions; each decision also gets a line in [LOG.md](LOG.md).
 - **Interrupt at once for:** an API contract change, a broken `main`, a rule question, anything costing money.
-- **Git:** `git pull --rebase` before every push; small commits with clear messages; no AI-attribution lines. Run `.venv/bin/python -m pytest -q` before pushing.
+- **Git:** Arif works on `main` and is the only one who merges into it. Meherab and Saikat work on branches `meherab` and `saikat` and open pull requests; Arif reviews and merges within about 15 minutes (flow in [team/README.md](../team/README.md)). Small commits with clear messages; no AI-attribution lines. Run `.venv/bin/python -m pytest -q` before pushing.
 - **AI agents** (Claude Code, Puku) read [AGENTS.md](../AGENTS.md). Give each one task from PLAN.md with its file names, and review the diff before committing.
 
 ## Checkpoint questions (every stand-up)

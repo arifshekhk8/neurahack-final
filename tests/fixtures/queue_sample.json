@@ -1,0 +1,127 @@
+{
+  "_note": "Mock QueueResult for building the UI and explanations before the API is live. Shape follows docs/ARCHITECTURE.md section 6 exactly; numbers are illustrative but based on the baseline data. To test degraded states, set global_ingest_status to 'degraded' and give an item review_required=true, confidence_band='low', frozen_since and a caveat.",
+  "as_of": "2025-12-01T16:30:00Z",
+  "global_ingest_status": "ok",
+  "policy_version": "fusion-policy-1.0",
+  "model_version": "roles-1.0",
+  "fallback": false,
+  "read_only": false,
+  "crew_plan": [
+    "CREW-N1 (Night Acoustic Crew 1) slot 1/2 -> DMA-MDP-007: acoustic survey, verify before excavation. Suggested, awaiting human assignment",
+    "CREW-N1 (Night Acoustic Crew 1) slot 2/2 -> DMA-GUL-014: acoustic survey, verify before excavation. Suggested, awaiting human assignment",
+    "CREW-N2 busy; day crews off shift until 2025-12-02T02:00Z (08:00 local)"
+  ],
+  "items": [
+    {
+      "rank": 1,
+      "dma_id": "DMA-MDP-007",
+      "dma_name": "Mirpur-10 Block A",
+      "priority": 78.4,
+      "confidence": 0.81,
+      "confidence_band": "high",
+      "review_required": false,
+      "patterns": ["physical_loss_suspected", "night_flow_drift"],
+      "factors": {"temporal": 44.1, "hydraulic": 14.2, "reports": 3.1, "impact_uplift": 17.0},
+      "evidence": [
+        {"label": "night flow vs 28-day baseline", "value": 23.4, "baseline": 15.0, "unit": "kL/h", "ts": "2025-12-01T00:00:00Z", "source": "dma_metrics", "field": "night_flow_kl_h"},
+        {"label": "apparent loss (inflow - consumption), last 2 days", "value": "155.5-160.0", "baseline": 10.0, "unit": "kL/day", "ts": "2025-12-01T00:00:00Z", "source": "dma_metrics", "field": "inflow_kl,metered_consumption_kl"},
+        {"label": "pressure event PE-4402 (high), ended", "value": 128, "baseline": null, "unit": "kPa", "ts": "2025-11-30T18:00:00Z", "source": "pressure_events", "field": "pressure_kpa"},
+        {"label": "critical site within 500 m", "value": "Mirpur-10 High School", "baseline": null, "unit": "", "ts": null, "source": "critical_sites", "field": "name"}
+      ],
+      "rules_fired": ["R5_corroboration"],
+      "conflicts": [],
+      "alternatives": [
+        "Demand surge: ruled out for 30 Nov-1 Dec (inflow rose by 150 kL/day while consumption stayed flat)",
+        "Billing artifact: ruled out (apparent loss is positive and rising)"
+      ],
+      "caveats": [],
+      "next_step": "Acoustic crew - verify before excavation",
+      "crew_plan": "CREW-N1 slot 1/2 - suggested, awaiting human assignment",
+      "human_decides": ["Dispatch tonight or wait for the day shift", "Excavate only after acoustic confirmation"],
+      "data_as_of": {"dma_metrics": "2025-12-01T00:00:00Z", "pressure_events": "2025-11-30T18:00:00Z", "citizen_reports": "2025-11-30T09:00:00Z"},
+      "frozen_since": null,
+      "roles": {
+        "temporal": {"role": "temporal", "dma_id": "DMA-MDP-007", "score": 0.98, "confidence": 0.85, "patterns": ["physical_loss_suspected", "night_flow_drift"], "evidence": [], "status": "ok", "notes": [], "frozen_since": null},
+        "hydraulic": {"role": "hydraulic", "dma_id": "DMA-MDP-007", "score": 0.57, "confidence": 0.85, "patterns": ["pressure_drop"], "evidence": [], "status": "ok", "notes": [], "frozen_since": null},
+        "reports": {"role": "reports", "dma_id": "DMA-MDP-007", "score": 0.1, "confidence": 0.8, "patterns": [], "evidence": [], "status": "ok", "notes": ["1 report in the last 48 h"], "frozen_since": null},
+        "impact": {"role": "impact", "dma_id": "DMA-MDP-007", "score": 0.62, "confidence": 0.9, "patterns": [], "evidence": [], "status": "ok", "notes": [], "frozen_since": null}
+      },
+      "policy_version": "fusion-policy-1.0",
+      "model_version": "roles-1.0",
+      "fallback": false
+    },
+    {
+      "rank": 2,
+      "dma_id": "DMA-GUL-014",
+      "dma_name": "Mohammadpur Beribadh",
+      "priority": 74.6,
+      "confidence": 0.78,
+      "confidence_band": "high",
+      "review_required": false,
+      "patterns": ["physical_loss_suspected", "night_flow_drift", "report_cluster"],
+      "factors": {"temporal": 33.0, "hydraulic": 12.5, "reports": 8.4, "impact_uplift": 20.7},
+      "evidence": [
+        {"label": "night flow vs 28-day baseline", "value": 21.5, "baseline": 18.2, "unit": "kL/h", "ts": "2025-12-01T00:00:00Z", "source": "dma_metrics", "field": "night_flow_kl_h"},
+        {"label": "apparent loss (inflow - consumption), last 3 days", "value": "42.0-72.0", "baseline": 35.0, "unit": "kL/day", "ts": "2025-12-01T00:00:00Z", "source": "dma_metrics", "field": "inflow_kl,metered_consumption_kl"},
+        {"label": "citizen reports in 6 h (unique complaints)", "value": 2, "baseline": null, "unit": "", "ts": "2025-12-01T16:14:00Z", "source": "citizen_reports", "field": "report_id"},
+        {"label": "work order WO-8831 open", "value": 13.4, "baseline": null, "unit": "days", "ts": "2025-11-18T08:00:00Z", "source": "work_orders", "field": "opened_at"},
+        {"label": "pressure event PE-4401 (medium), ongoing", "value": 142, "baseline": null, "unit": "kPa", "ts": "2025-12-01T14:00:00Z", "source": "pressure_events", "field": "pressure_kpa"},
+        {"label": "critical site within 500 m", "value": "Mohammadpur Community Clinic (150 m)", "baseline": null, "unit": "", "ts": null, "source": "critical_sites", "field": "name"}
+      ],
+      "rules_fired": ["R5_corroboration"],
+      "conflicts": [],
+      "alternatives": [
+        "Demand surge: ruled out (consumption flat at about 705 kL/day while inflow rose)",
+        "Billing artifact: ruled out (inflow rose; apparent loss positive)"
+      ],
+      "caveats": [],
+      "next_step": "Acoustic crew - verify before excavation",
+      "crew_plan": "CREW-N1 slot 2/2 - suggested, awaiting human assignment",
+      "human_decides": ["Dispatch tonight or wait for the day shift", "Excavate only after acoustic confirmation"],
+      "data_as_of": {"dma_metrics": "2025-12-01T00:00:00Z", "pressure_events": "2025-12-01T14:00:00Z", "citizen_reports": "2025-12-01T16:14:00Z"},
+      "frozen_since": null,
+      "roles": {
+        "temporal": {"role": "temporal", "dma_id": "DMA-GUL-014", "score": 0.74, "confidence": 0.85, "patterns": ["physical_loss_suspected", "night_flow_drift"], "evidence": [], "status": "ok", "notes": [], "frozen_since": null},
+        "hydraulic": {"role": "hydraulic", "dma_id": "DMA-GUL-014", "score": 0.5, "confidence": 0.85, "patterns": ["pressure_drop", "aged_work_order"], "evidence": [], "status": "ok", "notes": [], "frozen_since": null},
+        "reports": {"role": "reports", "dma_id": "DMA-GUL-014", "score": 0.35, "confidence": 0.7, "patterns": ["report_cluster"], "evidence": [], "status": "ok", "notes": ["3 raw reports -> 2 unique complaints"], "frozen_since": null},
+        "impact": {"role": "impact", "dma_id": "DMA-GUL-014", "score": 0.83, "confidence": 0.9, "patterns": [], "evidence": [], "status": "ok", "notes": [], "frozen_since": null}
+      },
+      "policy_version": "fusion-policy-1.0",
+      "model_version": "roles-1.0",
+      "fallback": false
+    },
+    {
+      "rank": 5,
+      "dma_id": "DMA-DHN-003",
+      "dma_name": "Dhanmondi Rd 27 West",
+      "priority": 12.3,
+      "confidence": 0.83,
+      "confidence_band": "high",
+      "review_required": false,
+      "patterns": [],
+      "factors": {"temporal": 3.0, "hydraulic": 2.1, "reports": 0.9, "impact_uplift": 6.3},
+      "evidence": [
+        {"label": "night flow vs 28-day baseline", "value": 12.4, "baseline": 12.4, "unit": "kL/h", "ts": "2025-12-01T00:00:00Z", "source": "dma_metrics", "field": "night_flow_kl_h"},
+        {"label": "apparent loss on 30 Nov (billing batch day)", "value": -129.3, "baseline": 10.0, "unit": "kL/day", "ts": "2025-11-30T00:00:00Z", "source": "dma_metrics", "field": "inflow_kl,metered_consumption_kl"}
+      ],
+      "rules_fired": [],
+      "conflicts": [],
+      "alternatives": ["30 Nov consumption spike was a billing batch (inflow flat, apparent loss -129.3): not counted as loss"],
+      "caveats": [],
+      "next_step": "No field action needed; keep monitoring",
+      "crew_plan": null,
+      "human_decides": [],
+      "data_as_of": {"dma_metrics": "2025-12-01T00:00:00Z", "pressure_events": "2025-11-30T10:00:00Z", "citizen_reports": "2025-11-28T11:30:00Z"},
+      "frozen_since": null,
+      "roles": {
+        "temporal": {"role": "temporal", "dma_id": "DMA-DHN-003", "score": 0.05, "confidence": 0.85, "patterns": [], "evidence": [], "status": "ok", "notes": [], "frozen_since": null},
+        "hydraulic": {"role": "hydraulic", "dma_id": "DMA-DHN-003", "score": 0.08, "confidence": 0.85, "patterns": [], "evidence": [], "status": "ok", "notes": [], "frozen_since": null},
+        "reports": {"role": "reports", "dma_id": "DMA-DHN-003", "score": 0.0, "confidence": 0.8, "patterns": [], "evidence": [], "status": "ok", "notes": [], "frozen_since": null},
+        "impact": {"role": "impact", "dma_id": "DMA-DHN-003", "score": 0.55, "confidence": 0.9, "patterns": [], "evidence": [], "status": "ok", "notes": [], "frozen_since": null}
+      },
+      "policy_version": "fusion-policy-1.0",
+      "model_version": "roles-1.0",
+      "fallback": false
+    }
+  ]
+}

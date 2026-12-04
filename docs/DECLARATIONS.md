@@ -13,6 +13,8 @@ Add or update a row **the moment** something is used. Mark the status `planned` 
 | Streamlit, pydeck, requests | libraries | PyPI | Apache-2.0 / MIT | Operator UI and map | planned |
 | prometheus-client | library | PyPI | Apache-2.0 | `/metrics` endpoint | planned |
 | Prometheus (`prom/prometheus` image) | tool | prometheus.io | Apache-2.0 | Scraping and showing metrics | planned |
+| PostgreSQL 16 (`postgres:16-alpine` image) | database | postgresql.org | PostgreSQL Licence | Store for metrics, reports, work orders, cases and audit in the Docker deployment | planned |
+| SQLAlchemy 2, psycopg 3 | libraries | PyPI | MIT / LGPL-3.0 | Portable database access (Postgres in Docker, SQLite in tests) | planned |
 | Docker Desktop + Docker Compose | tool | Docker Inc. | Docker subscription terms (personal/education use) | Reproducible deployment | used (installed 10:35) |
 | Locust | tool | PyPI | MIT | Load test | planned |
 | pytest, httpx | libraries | PyPI | MIT / BSD | Tests | planned |
