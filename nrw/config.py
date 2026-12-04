@@ -22,7 +22,12 @@ class Settings:
 
 
 def get_settings(**overrides) -> Settings:
-    """Build settings from env vars; keyword overrides win (tests pass runtime/database_url)."""
+    """Build settings from env vars (and .env if present, never overriding real env vars); keyword overrides win."""
+    try:
+        from dotenv import load_dotenv
+        load_dotenv(ROOT / ".env", override=False)
+    except ImportError:
+        pass
     env = os.environ.get
     runtime = Path(overrides.pop("runtime", env("NRW_RUNTIME", ROOT / "data" / "runtime")))
     base = Settings(
