@@ -50,5 +50,5 @@
 | Operator app and cases (20) | Queue with factor bars; evidence card; assign → acknowledge → close with audit | 5 | | Rehearse B, C and B+C from a reset on the final console |
 | Ingest and scenarios (15) | Invalid rows rejected with reasons; B and C replay; generated history labelled | 5 | | — |
 | Resilience and safety (15) | Per-DMA degraded mode (C); fallback ranker; no auto-dispatch; safe wording | 5 | | Practise the real `docker compose stop db` moment |
-| Deploy, observability, load (15) | `docker compose up` on a fresh clone; `/health`; Prometheus; load-test table | 4 | | Re-run the load test on the final code; fresh-clone test |
-| Documentation (10) | Architecture diagram, data note, responsible design, setup, limitations | 4 | | Final README with results and declarations; screenshots in the responsible-design note |
+| Deploy, observability, load (15) | `docker compose up` on a fresh clone; `/health`; Prometheus; load-test table | 5 | | Done: load test re-run (0% errors), fresh clone passed |
+| Documentation (10) | Architecture diagram, data note, responsible design, setup, limitations | 5 | | Done: README rewritten, screenshots added |

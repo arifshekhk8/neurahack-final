@@ -21,6 +21,7 @@ Write a line after every milestone, validation run and decision. The README, doc
 | 12:20 | Arif built a second operator console (`ui_arif/`, port 8502) while Saikat finishes `ui/`; both will be compared on the same data and the better one kept | UI is 20 rubric points and the live demo; removes the single point of failure | Arif |
 | 12:35 | Saikat's operator console (PR #1, 8 commits) reviewed and merged: owned files only, CI green, 118 tests with main, checked live on B+C. Both consoles now on main (ui :8501, ui_arif :8502) for the comparison | Keep his work in history; compare on equal terms | Arif |
 | 12:38 | Fixed Bangla alert showing four pattern names in English (both UIs use it) | Found while reviewing Saikat's case page | Arif |
+| 12:58 | Fresh-clone test passed: new clone in /tmp/fresh, no .env, `docker compose up --build` → health ok (4 roles, llm disabled), same queue, console 8501, Prometheus ready, replay C degraded, CLI works in the container | Judges can re-run it from the repo | Arif |
 
 ## Milestones and checkpoints
 
@@ -28,7 +29,7 @@ Write a line after every milestone, validation run and decision. The README, doc
 |---|---|---|---|
 | 11:28 | CP1: thin slice in Docker | ✅ Early (target 12:15). `docker compose up --build` on Arif's Mac: api, ui, Postgres, Prometheus up; `/health` ok with all 4 roles; queue identical on Postgres and SQLite (GUL 66.6, MDP 42.5); Scenario C → GUL 0.60 frozen 14:32, MDP 0.45 frozen 10:05; **live DB outage**: `docker compose stop db` → queue read-only, health degraded, case action 503; `start db` → recovered in 1 s, writes 200. Backend Tasks 1–11 done; Meherab's Tasks 12, 13, 15 reviewed and merged; 102 tests pass | — |
 | 11:28 | CP2 (backend part): B and C replay + case flow via API | ✅ API side done (acceptance tests for A–E, case assign → close with audit). UI part pending (Saikat) | — |
-| | CP3: checklist §1 showable | | |
+| 12:58 | CP3: checklist §1 showable | ✅ Final console chosen (option A), Saikat's ideas folded in, load test re-run (0% errors), screenshots, README, fresh-clone test passed | good-1258 |
 | | Freeze 15:30 | | |
 | | Submitted | | |
 
