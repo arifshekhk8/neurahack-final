@@ -15,6 +15,8 @@ Write a line after every milestone, validation run and decision. The README, doc
 | 11:05 | Teammates work on their own branches (`meherab`, `saikat`) with briefs in `team/<name>/`; Arif reviews and merges into `main` | Keeps `main` always runnable; one integrator | Arif |
 | 11:05 | Build method: native (Arif + Claude Code builds Tasks 1–11 in one session, one review at the end) | Tasks share contracts; fastest to CP1 | Arif |
 | 10:45 | Design and plan written: [ARCHITECTURE.md](ARCHITECTURE.md), [PLAN.md](PLAN.md), [GAMEPLAN.md](GAMEPLAN.md) | | Arif |
+| 11:45 | Task 16 (validation report) moved from Saikat to Arif; backend finished early and the UI is the biggest risk | Saikat focuses on UI + demo | Arif |
+| 11:50 | Full test suite verified on Postgres 16 as well as SQLite (102/102 each) | CI can run on Postgres | Arif |
 
 ## Milestones and checkpoints
 
