@@ -151,3 +151,18 @@ def test_failed_llm_reply_is_not_cached(gul, settings):
     bad = SimpleNamespace(messages=SimpleNamespace(create=lambda **kw: empty))
     assert explain.llm_text(it, on, client=bad)[1] == "template"
     assert explain.llm_text(it, on, client=_client("Suspected loss: 21.5 kL/h [night_flow_kl_h]."))[1] == "llm"
+
+
+def test_rejected_reply_is_retried_once(gul, settings):
+    """Claude sometimes computes a new number (e.g. a difference); the guard rejects it and we ask once more."""
+    replies = iter(["Night flow rose by 3.12 kL/h [night_flow_kl_h].", "Night flow 21.5 vs 18.2 kL/h [night_flow_kl_h]."])
+    calls = []
+
+    def create(**kw):
+        calls.append(kw)
+        return SimpleNamespace(content=[SimpleNamespace(type="text", text=next(replies))], stop_reason="end_turn")
+
+    on = dataclasses.replace(settings, llm_enabled=True)
+    text, src = explain.llm_text(gul.model_copy(update={"rank": 8}), on,
+                                 client=SimpleNamespace(messages=SimpleNamespace(create=create)))
+    assert src == "llm" and "21.5" in text and len(calls) == 2

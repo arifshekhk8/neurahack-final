@@ -58,7 +58,8 @@ _NUM = re.compile(r"\d+(?:\.\d+)?")
 
 SYSTEM_PROMPT = (
     "You write a short operator note (3-5 sentences, plain English) for a water utility control room. "
-    "Input: one queue item as JSON. Rules: use only numbers that appear in the JSON, copied exactly; cite the field "
+    "Input: one queue item as JSON. Rules: use only numbers that appear in the JSON, copied exactly; never calculate "
+    "new numbers (no differences, sums, ratios or percentages that are not already in the JSON); cite the field "
     "names you rely on in brackets; say 'suspected loss', 'needs verification' or 'unusual pattern'; never claim a "
     "leak is confirmed and never mention theft, fraud or illegal use; the system only suggests, a human coordinator "
     "decides and assigns crews; mention review_required and any caveat about stale or missing data. data_as_of only lists the latest record "
@@ -255,12 +256,18 @@ def number_guard(text: str, item) -> bool:
     return True
 
 
-def _log(result: str) -> None:
+def _log(result: str, **fields) -> None:
     try:
         from nrw.observability import log_event
-        log_event("llm_call", result=result)
+        log_event("llm_call", result=result, **fields)
     except Exception:
         pass
+
+
+def _invented(text: str, item) -> list[str]:
+    allowed = _allowed(item)
+    return [n for n in _numbers(text)
+            if not any(abs(round(a, len(n.split(".")[1]) if "." in n else 0) - float(n)) < 1e-9 for a in allowed)]
 
 
 def llm_text(item, settings, client=None) -> tuple[str, str]:
@@ -278,22 +285,25 @@ def llm_text(item, settings, client=None) -> tuple[str, str]:
     ck = (item.dma_id, hashlib.sha1(payload.encode()).hexdigest())
     if ck in _cache:
         return _cache[ck]
-    try:
-        if client is None:
-            import anthropic
-            client = anthropic.Anthropic(api_key=key, timeout=20.0, max_retries=0)
-        # Claude Haiku 5.5 thinks by default (effort "medium"); low effort keeps the note quick and cheap, and
-        # max_tokens leaves room for the answer after the thinking (a small cap returned thinking only).
-        msg = client.messages.create(model=settings.llm_model, max_tokens=2000, system=SYSTEM_PROMPT,
-                                     output_config={"effort": "low"},
-                                     messages=[{"role": "user", "content": payload}])
-        text = "".join(getattr(b, "text", "") for b in msg.content if getattr(b, "type", "text") == "text").strip()
-    except Exception:
-        _log("error")
-        return template, "template"
-    if not text or not number_guard(text, item) or any(w in text.lower() for w in BANNED_WORDS):
-        _log("empty" if not text else "rejected")
-        return template, "template"   # not cached: the next click tries again
-    _log("ok")
-    _cache[ck] = (text, "llm")
-    return _cache[ck]
+    if client is None:
+        import anthropic
+        client = anthropic.Anthropic(api_key=key, timeout=20.0, max_retries=0)
+    for attempt in (1, 2):   # one retry: Claude occasionally computes a number that is not in the evidence
+        try:
+            # Claude Haiku 5.5 thinks by default (effort "medium"); low effort keeps the note quick and cheap, and
+            # max_tokens leaves room for the answer after the thinking (a small cap returned thinking only).
+            msg = client.messages.create(model=settings.llm_model, max_tokens=2000, system=SYSTEM_PROMPT,
+                                         output_config={"effort": "low"},
+                                         messages=[{"role": "user", "content": payload}])
+            text = "".join(getattr(b, "text", "") for b in msg.content if getattr(b, "type", "text") == "text").strip()
+        except Exception as e:
+            _log("error", attempt=attempt, error=type(e).__name__)
+            return template, "template"
+        banned = [w for w in BANNED_WORDS if w in text.lower()]
+        invented = _invented(text, item) if text else []
+        if text and not banned and not invented:
+            _log("ok", attempt=attempt)
+            _cache[ck] = (text, "llm")
+            return _cache[ck]
+        _log("empty" if not text else "rejected", attempt=attempt, invented_numbers=invented[:5], banned_words=banned)
+    return template, "template"   # not cached: the next click tries again
