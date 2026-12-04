@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: nrw
+          POSTGRES_PASSWORD: nrw_ci_only
+          POSTGRES_DB: nrw
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nrw -d nrw"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NRW_TEST_DATABASE_URL: postgresql+psycopg://nrw:nrw_ci_only@localhost:5432/nrw
+      NRW_LLM_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -q
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config -q
+      - run: docker compose build
