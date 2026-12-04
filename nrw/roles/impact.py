@@ -100,7 +100,8 @@ def plan_crews(items: list[QueueItem], state: WorldState, open_case_counts: dict
                     used[crew.crew_id] = used.get(crew.crew_id, 0) + 1
                     cap = int(crew.max_jobs_per_shift or 1)
                     slot = cap - capacity[crew.crew_id] + used[crew.crew_id]
-                    plan = f"{crew.crew_id} ({crew.crew_name}) slot {slot}/{cap}: acoustic survey, verify before excavation - {AWAIT}"
+                    review = " (human review first)" if it.review_required else ""
+                    plan = f"{crew.crew_id} ({crew.crew_name}) slot {slot}/{cap}: acoustic survey, verify before excavation{review} - {AWAIT}"
                     lines.append(f"{crew.crew_id} ({crew.crew_name}) slot {slot}/{cap} -> {it.dma_id}: acoustic survey, "
                                  f"verify before excavation. Suggested, awaiting human assignment")
                 else:
