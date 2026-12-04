@@ -61,3 +61,14 @@ def state_at(engine, settings):
         return load_state(engine, settings.data_pack)
 
     return _at
+
+
+@pytest.fixture
+def result(state):
+    from nrw.fusion import run_pipeline
+
+    return run_pipeline(state)
+
+
+def item(result, dma_id: str):
+    return next(i for i in result.items if i.dma_id == dma_id)
