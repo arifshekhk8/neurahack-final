@@ -31,5 +31,5 @@ reset:
 loadtest:
 	mkdir -p loadtest/results
 	for u in 10 25 50; do \
-	  $(PY) -m locust -f loadtest/locustfile.py --headless -H $(API) -u $$u -r $$u -t 60s --csv loadtest/results/u$$u --only-summary || exit 1; \
+	  $(PY) -m locust -f loadtest/locustfile.py --headless -H $(API) -u $$u -r 10 -t 60s --csv loadtest/results/u$$u --only-summary || exit 1; \
 	done
