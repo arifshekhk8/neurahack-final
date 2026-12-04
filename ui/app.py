@@ -691,7 +691,7 @@ def page_map() -> None:
         layers.append(pdk.Layer("ScatterplotLayer", reps, get_position=["lon", "lat"], get_radius=45,
                                 get_fill_color=[201, 138, 11, 200], pickable=True))
     st.pydeck_chart(pdk.Deck(layers=layers, map_provider="carto", map_style="light", tooltip={"text": "{label}"},
-                             initial_view_state=pdk.ViewState(latitude=23.78, longitude=90.39, zoom=11.2)),
+                             initial_view_state=pdk.ViewState(latitude=23.775, longitude=90.395, zoom=11.9)),
                     use_container_width=True)
     st.caption("Point at a circle to see its name. Outlined areas are the two DMAs with official boundaries; small "
                "amber dots are citizen reports with a location.")
