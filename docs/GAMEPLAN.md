@@ -6,8 +6,8 @@ What we build is in [ARCHITECTURE.md](ARCHITECTURE.md). The tasks, with tests, a
 
 | Person | Stream | Tasks in [PLAN.md](PLAN.md) | Also owns |
 |---|---|---|---|
-| **Arif** (+ Claude Code, 2 sessions) | Backend and intelligence (critical path) | 1–11: store, ingest, history, 4 roles, fusion, cases, scenarios, API, CLI | Integration; keeps `main` green; answers API contract questions |
-| **Saikat** (+ agent) | Operator app and validation | 14 UI (queue, case, map, scenarios, health), 16 validation report | Demo driver; rehearses B and C; fresh-clone test at 15:30 |
+| **Arif** (+ Claude Code, 2 sessions) | Backend and intelligence (critical path) | 1–11 done by 11:25; **16 validation report** (moved from Saikat at 11:45); reviews and merges PRs | Integration; keeps `main` green; answers API contract questions |
+| **Saikat** (+ agent) | Operator app | 14 UI (queue, case, map, scenarios, health); demo driver | Demo driver; rehearses B and C; fresh-clone test at 15:30 |
 | **Meherab** (leader, + agent) | Deploy, proof and docs | 12 explanations + Bangla, 13 observability module, 15 Docker Compose, 17 load test, 18 documents + CI | Talks to the organisers; scope and time calls; self-scores against the rubric; submits |
 
 Each stream works in its own files (see the File lines in PLAN.md), so merges stay easy. The contracts in ARCHITECTURE §6 are the handshake: the UI and the explanations build against them with mock data until the API is up.

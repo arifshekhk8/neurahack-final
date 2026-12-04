@@ -17,6 +17,11 @@ def settings(tmp_path):
     from nrw.config import get_settings
 
     url = os.environ.get("NRW_TEST_DATABASE_URL", f"sqlite:///{tmp_path}/t.db")
+    if not url.startswith("sqlite"):  # a shared Postgres keeps rows between tests: start every test from empty tables
+        from nrw import db
+        e = db.make_engine(url)
+        db.metadata.drop_all(e)
+        e.dispose()
     return get_settings(runtime=tmp_path, database_url=url)
 
 

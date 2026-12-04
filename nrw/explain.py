@@ -26,6 +26,10 @@ PATTERN_EN = {
     "heat_demand_surge": "heat-driven demand surge",
     "pressure_drop": "pressure drop",
     "unusual_pattern": "unusual pattern",
+    "aged_work_order": "work order open a long time",
+    "demand_driven_pressure": "demand-driven pressure dip",
+    "recently_normalised": "back to normal after a suspected loss",
+    "viral_repetition": "viral repetition of one complaint",
     "illegal_connection_review": "connection review (category only)",
 }
 PATTERN_BN = {
@@ -39,6 +43,10 @@ PATTERN_BN = {
     "heat_demand_surge": "গরমে চাহিদা বৃদ্ধি",
     "pressure_drop": "পানির চাপ কমে যাওয়া",
     "unusual_pattern": "অস্বাভাবিক ধরন",
+    "aged_work_order": "অনেক দিন ধরে খোলা কাজের আদেশ",
+    "demand_driven_pressure": "চাহিদার কারণে পানির চাপ কমা",
+    "recently_normalised": "সম্ভাব্য অপচয়ের পর প্রবাহ আবার স্বাভাবিক",
+    "viral_repetition": "সামাজিক মাধ্যমে একই অভিযোগের পুনরাবৃত্তি",
     "illegal_connection_review": "সংযোগ পর্যালোচনা (শুধু শ্রেণি)",
 }
 BAND_BN = {"high": "উচ্চ", "medium": "মাঝারি", "low": "কম"}
@@ -179,6 +187,47 @@ def alert_bn(item) -> str:
     parts.append(f"পরবর্তী নিরাপদ পদক্ষেপ হলো {nxt}। এটি শুধু পরামর্শ; সিদ্ধান্ত নেবেন দায়িত্বপ্রাপ্ত সমন্বয়ক।")
     if item.review_required:
         parts.append("মানুষের পর্যালোচনা প্রয়োজন।")
+    return _scrub(" ".join(parts))
+
+
+BAND_BANGLISH = {"high": "beshi", "medium": "majhari", "low": "kom"}
+
+
+def alert_banglish(item) -> str:
+    """Banglish alert (Bangla written in Latin letters, as many people text it). Numbers come only from the item."""
+    parts = [f"{item.dma_name} ({item.dma_id}) elakay:"]
+    nf = _ev(item, field="night_flow_kl_h")
+    if nf is not None and isinstance(nf.value, (int, float)) and nf.baseline:
+        m = re.search(r"([+-]?\d+(?:\.\d+)?)%", nf.label)
+        pct = m.group(1).lstrip("+") if m else None
+        more = "beshi" if not (pct or "").startswith("-") else "kom"
+        parts.append(f"raate panir probaho shabhabik er cheye {pct.lstrip('-') + '% ' if pct else ''}{more} "
+                     f"({_fmt(nf.value)} vs {_fmt(nf.baseline)} kL/h).")
+    rep = _ev(item, field="unique_complaints")
+    if rep is not None and rep.value not in (None, "", 0):
+        parts.append(f"Shesh koyek ghontay {_fmt(rep.value)} ta alada obhijog esheche.")
+    if "billing_artifact" in item.patterns:
+        parts.append("Eta billing er hishab er bhul, panir opochoy na.")
+    if item.frozen_since:
+        parts.append(f"Pressure sensor er data {_local(item.frozen_since).split(' UTC')[0]} UTC theke update hoyni.")
+    if item.conflicts:
+        parts.append("Bivinno shonket er moddhe mil nei.")
+    parts.append(f"Tai ei mullayon e astha {BAND_BANGLISH.get(item.confidence_band, item.confidence_band)} "
+                 f"({item.confidence:.2f}).")
+    step = (item.next_step or "").lower()
+    if "acoustic" in step:
+        nxt = "acoustic crew pathiye pipe e leak ache kina jachai kora"
+    elif "verify" in step:
+        nxt = "age phone kore obhijog jachai kora, tarpor dorkar hole team pathano"
+    elif "meter" in step or "billing" in step:
+        nxt = "meter o billing er data check kora"
+    elif "monitor" in step or "no field action" in step:
+        nxt = "nojor rakha; ekhon team pathanor dorkar nei"
+    else:
+        nxt = "mathe giye bishoyta jachai kora"
+    parts.append(f"Porer nirapod podokkhep: {nxt}. Eta shudhu poramorsho; siddhanto neben coordinator.")
+    if item.review_required:
+        parts.append("Manush er review dorkar.")
     return _scrub(" ".join(parts))
 
 

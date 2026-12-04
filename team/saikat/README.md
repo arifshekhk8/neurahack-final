@@ -1,8 +1,14 @@
-# Saikat's brief: operator app, validation and the live demo
+# Saikat's brief: operator app and the live demo
 
 **Branch:** `saikat` · **Flow:** [team/README.md](../README.md) (push to your branch, open a PR, Arif merges) · **Deadline:** UI complete by the 15:30 freeze
 
 The judges score the operator app and case workflow at **20 points**, and they watch you drive the **live demo of Scenario B or C**. The UI is the face of everything Arif builds: if a signal isn't visible on screen, the judges won't count it.
+
+## Status (12:55)
+The team chose the leak priority console (option A). It is now the single UI in `ui/` on port 8501 and includes three ideas from your version (latest-measurements table, per-role points on each row, disabled writes while the DB is down). Your PR #1 is merged, so your commits stay in the history (merge `117bcd3`). All build work is finished; the demo is in `docs/DEMO_SCRIPT.md`.
+
+## Note (12:20): a second console exists for comparison
+Arif built an operator console in `ui_arif/` (Docker: http://localhost:8502) so the team is not blocked. **Keep building yours in `ui/`**; when you are done we compare both on the same live data and keep the better one (or the best parts of each). Its tests are in `tests/test_ui_arif.py` if you want ideas for yours (AppTest against a live API server).
 
 ## Do first (10:55–11:05)
 `git fetch origin && git checkout saikat && bash setup.sh`, then read ARCHITECTURE §1, §6 (data shapes), §7 (scenarios and their expected outcomes) and §13 (endpoints).
@@ -17,7 +23,7 @@ The judges score the operator app and case workflow at **20 points**, and they w
 | 4 | **Scenarios & ingest page**: Replay A–E, Reset, upload, rejection log | 13:15–13:45 | **CP2:** B and C replay from the UI and the queue changes as ARCHITECTURE §7 says |
 | 5 | **Health page**: `/health` components, fault switches (reports, fusion, llm, db), the snapshot/fallback banners | 13:45–14:30 | Turning "reports down" shows the gap caveat; "fusion down" shows the fallback banner |
 | 6 | **Map page** (pydeck): centroids sized by priority, coloured by band; 2 polygons; critical sites; reports | 14:30–15:00 | Map renders from `/api/map` |
-| 7 | **Task 16: validation report** (`nrw/validation.py`, `docs/VALIDATION.md`) | 15:00–15:30 if Arif's roles are merged; otherwise after the freeze as documents only | Precision/recall table in VALIDATION.md |
+| 7 | ~~Task 16: validation report~~ **moved to Arif (11:45)** so you can focus on the UI | — | — |
 | 8 | **Fresh-clone test** and **rehearse B, C, and B+C** from a fresh reset | 15:30–16:15 | You can run each in under 2 minutes without notes |
 
 Full page requirements: PLAN.md Task 14. Validation details: PLAN.md Task 16.
@@ -27,7 +33,7 @@ Full page requirements: PLAN.md Task 14. Validation details: PLAN.md Task 16.
 ```
 ui/app.py   ui/pages/*.py   ui/*.py          (split pages into files if app.py grows)
 tests/test_ui_smoke.py
-nrw/validation.py   tests/test_validation.py   docs/VALIDATION.md
+(nrw/validation.py and docs/VALIDATION.md moved to Arif at 11:45)
 ```
 
 ## Notes
@@ -39,7 +45,7 @@ nrw/validation.py   tests/test_validation.py   docs/VALIDATION.md
 - **Actions:** every case action sends an `actor` name (a text box at the top of the sidebar, e.g. "coordinator: Meherab"). The UI never assigns anything by itself.
 - **Chart:** colour points by `source` (generated = grey, original = blue, scenario = orange) so judges see the labelled extended history.
 - **Running the backend locally** (after the API merges, about 11:45): `.venv/bin/uvicorn nrw.api:app --port 8000`, then `API_URL=http://localhost:8000 .venv/bin/streamlit run ui/app.py`.
-- **Task 16:** do **not** tune anything on `ground_truth_tag` or `holdout_injection.csv`. If a role does badly on the synthetic set, send Arif the failing cases instead of changing the role.
+- **Validation report (Task 16)** is now Arif's. Your whole focus is the UI and the live demo.
 
 ## Prompt to paste into your agent (Claude Code or Puku)
 

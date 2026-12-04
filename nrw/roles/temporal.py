@@ -46,7 +46,9 @@ def daily_series(state: WorldState, dma_id: str) -> pd.DataFrame:
     daily = m[m.is_daily].sort_values(["day", "rank"]).groupby("day").tail(1).set_index("day")
     daily["flags"] = flags.reindex(daily.index)
     daily["loss"] = daily.inflow_kl - daily.metered_consumption_kl
-    return daily.sort_index()
+    daily = daily.sort_index()
+    daily["clean"] = _clean_mask(daily)
+    return daily
 
 
 def _robust(x: pd.Series) -> tuple[float, float]:
@@ -55,10 +57,33 @@ def _robust(x: pd.Series) -> tuple[float, float]:
     return med, max(1.4826 * mad, 0.02 * abs(med), 1e-6)
 
 
+def _clean_mask(days: pd.DataFrame) -> np.ndarray:
+    """True for days that may enter a baseline. Walks forward in time and drops days that already look like physical
+    loss, so a leak that is never repaired does not slowly become 'normal' (found by validation run 1)."""
+    nf = days.night_flow_kl_h.to_numpy(float)
+    loss = days.loss.to_numpy(float)
+    ok = days["flags"].map(lambda f: f == ["ok"]).to_numpy(bool) & (loss >= 0)
+    t = days.index.asi8
+    span = BASELINE_DAYS * 86_400 * 10**9
+    clean = np.ones(len(days), bool)
+    for i in range(len(days)):
+        sel = (t < t[i]) & (t >= t[i] - span) & clean & ok
+        if sel.sum() < 7:
+            continue
+        med_nf = np.median(nf[sel])
+        med_l = np.median(loss[sel])
+        sd_l = max(1.4826 * np.median(np.abs(loss[sel] - med_l)), 0.02 * abs(med_l), 1e-6)
+        if nf[i] / med_nf - 1 >= 0.10 and (loss[i] - med_l) / sd_l >= 3 and loss[i] > 0:
+            clean[i] = False
+    return clean
+
+
 def _baseline(days: pd.DataFrame, day: pd.Timestamp) -> pd.DataFrame:
     window = days[(days.index < day) & (days.index >= day - pd.Timedelta(days=BASELINE_DAYS))]
-    ok = window[window["flags"].map(lambda f: f == ["ok"]) & (window.loss >= 0)]
-    return ok
+    keep = window["flags"].map(lambda f: f == ["ok"]) & (window.loss >= 0)
+    if "clean" in window:
+        keep &= window["clean"]
+    return window[keep]
 
 
 def classify_day(row: pd.Series, baseline: pd.DataFrame, prev: pd.Series | None) -> list[str]:
@@ -78,12 +103,20 @@ def classify_day(row: pd.Series, baseline: pd.DataFrame, prev: pd.Series | None)
     loss_z = (row.loss - med_l) / sd_l
     if nf_uplift >= 0.10 and loss_z >= 3 and row.loss > 0:
         pats.append("physical_loss_suspected")
-    if prev is not None:
-        d_cons = row.metered_consumption_kl - prev.metered_consumption_kl
-        d_inflow = row.inflow_kl - prev.inflow_kl
-        d_nf = row.night_flow_kl_h / prev.night_flow_kl_h - 1
-        if d_cons / prev.metered_consumption_kl >= 0.05 and d_inflow > 0 and abs(d_inflow - d_cons) <= 0.2 * d_cons \
-                and abs(d_nf) < 0.05:
+    # Demand surge (v2 after validation run 1): consumption must be >= 5% above the DMA's normal level, and either
+    # (a) it jumped day over day with inflow rising by about the same amount (works on top of an ongoing leak, Scenario D)
+    # or (b) consumption and inflow are both up vs baseline by about the same amount with night flow flat (day 2 of heat).
+    if cons_change >= 0.05:
+        surge = False
+        if prev is not None:
+            d_cons = row.metered_consumption_kl - prev.metered_consumption_kl
+            d_inflow = row.inflow_kl - prev.inflow_kl
+            d_nf = row.night_flow_kl_h / prev.night_flow_kl_h - 1
+            surge = (d_cons / prev.metered_consumption_kl >= 0.05 and d_inflow > 0
+                     and abs(d_inflow - d_cons) <= 0.2 * d_cons and abs(d_nf) < 0.05)
+        up_c, up_i = row.metered_consumption_kl - med_c, row.inflow_kl - med_i
+        surge = surge or (up_i > 0 and abs(up_i - up_c) <= 0.25 * up_c and abs(nf_uplift) < 0.05 and abs(loss_z) < 3)
+        if surge:
             pats.append("demand_surge")
     return pats
 

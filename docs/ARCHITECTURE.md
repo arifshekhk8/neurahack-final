@@ -43,6 +43,7 @@ Fusion runs whenever data, the clock or a fault switch changes. `GET /api/queue`
 | `api` | 8000 | `deploy/Dockerfile`, `uvicorn nrw.api:app` | On start: create DB, load baseline + generated history, run fusion. Healthcheck `GET /health` |
 | `ui` | 8501 | same image, `streamlit run ui/app.py` | Reads `API_URL=http://api:8000`. Talks to the API only |
 | `db` | 5432 (compose network only) | `postgres:16-alpine`, named volume `pgdata` | Healthcheck `pg_isready`. `api` waits for it to be healthy, then retries its first connection 5 × 2 s |
+| `grafana` | 3000 | `grafana/grafana-oss` + `deploy/grafana/` | Provisioned Prometheus data source and a 12-panel operations dashboard; viewable without login |
 | `prometheus` | 9090 | `prom/prometheus` + `deploy/prometheus.yml` | Scrapes `api:8000/metrics` every 5 s |
 
 One command: `docker compose up --build`. Local fallback without Docker: `make dev` (uvicorn + streamlit from `.venv`).
@@ -235,6 +236,7 @@ Every fusion run writes a `fusion_run` event (as_of, role statuses, rules fired,
 
 - One open case per DMA. Fusion opens it as `new`, with no owner, when priority ≥ 40 or `review_required`. **The system never assigns.**
 - **States:** `new → assigned → acknowledged → in_progress → resolved → closed`. `escalated` is reachable from assigned, acknowledged or in_progress, and goes back to assigned. Any other transition is refused with HTTP 409.
+- **Outcomes:** resolve and close record an outcome in the note (`Outcome: False positive: billing mistake.` and so on), so the NRW analyst can document false positives.
 - **Actions** `POST /api/cases/{id}/actions {action, actor, note, owner?, crew_id?}`: `assign` (needs owner and optional crew), `acknowledge`, `start`, `escalate`, `resolve`, `close`.
 - **Two operators at once:** each transition is one transaction: `UPDATE cases SET status=:to, owner=... WHERE case_id=:id AND status=:from`. If it matches 0 rows, someone else changed the case first, so we answer 409 and write no audit row.
 - **Audit row** per change: `case_id, ts (as_of), wall_ts, actor, action, from_status, to_status, note, policy_version, evidence_hash`. Export as CSV or JSON from `GET /api/audit/export`.
@@ -253,7 +255,7 @@ Caveat: Pressure feed stale since 14:32 UTC (20:32 local); hydraulic view frozen
 Signals disagree: ... | Alternatives considered: demand surge (ruled out: consumption flat) ...
 Humans decide: dispatch tonight or not; excavate or not.
 ```
-**Bangla alert:** a template in the style of the brief's sample, with Bangla digits and the confidence word (উচ্চ / মাঝারি / কম).
+**Bangla alert:** a template in the style of the brief's sample, with Bangla digits and the confidence word (উচ্চ / মাঝারি / কম). **Banglish alert:** the same message in Bangla written with Latin letters (`alert_banglish`), as many people text it; every number passes the number guard.
 
 **Optional Claude wording:** the input is the QueueItem JSON only. The prompt rules: use only numbers present in it; cite field names; say "suspected loss" or "needs verification"; never mention theft or illegal use. **Number guard:** every number in the reply (after Bangla→ASCII digits) must appear in the evidence, otherwise discard the reply and use the template. Results are cached per (dma_id, fusion run) with an 8 s timeout. The UI labels the text "AI wording from evidence fields". With no key, the LLM switched off or an error, the template is used and `/health` shows `llm: disabled|down`.
 
@@ -291,6 +293,7 @@ Humans decide: dispatch tonight or not; excavate or not.
 - **Event log:** JSON lines to stdout and `data/runtime/events.jsonl`. Types: `ingest_accepted`, `ingest_rejected`, `scenario_replayed`, `fusion_run`, `rule_fired`, `case_transition`, `role_failure`, `fallback_used`, `llm_call`. `redact()` masks phone numbers (`01XXXXXXXXX`, `+880…`) and emails. Report text is never logged in full (first 40 characters after redaction).
 - **Metrics:** `nrw_http_requests_total{path,status}`, `nrw_http_request_seconds` (histogram), `nrw_ingest_rows_total{entity,result}`, `nrw_fusion_runs_total`, `nrw_fusion_seconds`, `nrw_role_up{role}`, `nrw_review_required_items`, `nrw_stale_dmas`, `nrw_case_transitions_total{action}`, `nrw_llm_calls_total{result}`, `nrw_db_up`.
 - **Hygiene:** secrets only from `.env` and never logged; input validated on every endpoint; pydantic models on request bodies.
+- **Known limits (demo scope, stated honestly):** there is no login. Actor names on case actions are self-declared, and the fault switches are open to anyone who can reach the API, so it must run on a trusted network. Uploads have no size limit (the whole file is read into memory). A reset while requests are in flight can return a one-off error. A production deployment would add authentication and roles, upload limits and rate limiting.
 
 ## 15. Load test (`loadtest/locustfile.py`)
 

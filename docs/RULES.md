@@ -44,11 +44,11 @@
 
 ## 3. Rubric self-score (fill at 12:15 and 15:15)
 
-| Criterion (weight) | What a judge must see | 12:15 (0–5) | 15:15 (0–5) | Fix next |
+| Criterion (weight) | What a judge must see | 12:50 (0–5) | 15:15 (0–5) | Fix next |
 |---|---|---|---|---|
-| Intelligence and fusion (25) | 4 roles visibly changing rank; a rule firing on conflict (B); confidence + `review_required` | | | |
-| Operator app and cases (20) | Queue with factor bars; evidence card; assign → acknowledge → close with audit | | | |
-| Ingest and scenarios (15) | Invalid rows rejected with reasons; B and C replay; generated history labelled | | | |
-| Resilience and safety (15) | Per-DMA degraded mode (C); fallback ranker; no auto-dispatch; safe wording | | | |
-| Deploy, observability, load (15) | `docker compose up` on a fresh clone; `/health`; Prometheus; load-test table | | | |
-| Documentation (10) | Architecture diagram, data note, responsible design, setup, limitations | | | |
+| Intelligence and fusion (25) | 4 roles visibly changing rank; a rule firing on conflict (B); confidence + `review_required` | 5 | | Keep: validation report shows before/after; demo B shows R1 live |
+| Operator app and cases (20) | Queue with factor bars; evidence card; assign → acknowledge → close with audit | 5 | | Rehearse B, C and B+C from a reset on the final console |
+| Ingest and scenarios (15) | Invalid rows rejected with reasons; B and C replay; generated history labelled | 5 | | — |
+| Resilience and safety (15) | Per-DMA degraded mode (C); fallback ranker; no auto-dispatch; safe wording | 5 | | Practise the real `docker compose stop db` moment |
+| Deploy, observability, load (15) | `docker compose up` on a fresh clone; `/health`; Prometheus; load-test table | 5 | | Done: load test re-run (0% errors), fresh clone passed |
+| Documentation (10) | Architecture diagram, data note, responsible design, setup, limitations | 5 | | Done: README rewritten, screenshots added |

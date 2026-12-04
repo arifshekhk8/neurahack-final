@@ -142,6 +142,7 @@ def test_cli_load_replay_status(tmp_path, monkeypatch, capsys):
 def test_dma_detail_has_card_and_bangla_alert(client):
     body = client.get("/api/dma/DMA-GUL-014").json()
     assert body["card_en"].startswith("PRIORITY CASE: DMA-GUL-014") and "DMA-GUL-014" in body["alert_bn"]
+    assert "DMA-GUL-014" in body["alert_banglish"]
     assert body["llm_text"] is None
 
 

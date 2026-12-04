@@ -215,10 +215,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         it = next((i for i in q.items if i.dma_id == dma_id), None)
         if it is None:
             raise HTTPException(404, f"Unknown DMA {dma_id}")
-        out = {"item": it.model_dump(), "card_en": None, "alert_bn": None, "llm_text": None, "llm_source": None}
+        out = {"item": it.model_dump(), "card_en": None, "alert_bn": None, "alert_banglish": None, "llm_text": None,
+               "llm_source": None}
         try:
             from nrw import explain
             out["card_en"], out["alert_bn"] = explain.card_en(it), explain.alert_bn(it)
+            out["alert_banglish"] = explain.alert_banglish(it)
             if llm:  # only on request: it may call a paid API
                 out["llm_text"], out["llm_source"] = explain.llm_text(it, settings)
         except Exception as e:
