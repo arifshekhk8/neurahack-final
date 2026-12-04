@@ -22,6 +22,10 @@ Write a line after every milestone, validation run and decision. The README, doc
 | 12:35 | Saikat's operator console (PR #1, 8 commits) reviewed and merged: owned files only, CI green, 118 tests with main, checked live on B+C. Both consoles now on main (ui :8501, ui_arif :8502) for the comparison | Keep his work in history; compare on equal terms | Arif |
 | 12:38 | Fixed Bangla alert showing four pattern names in English (both UIs use it) | Found while reviewing Saikat's case page | Arif |
 | 12:58 | Fresh-clone test passed: new clone in /tmp/fresh, no .env, `docker compose up --build` → health ok (4 roles, llm disabled), same queue, console 8501, Prometheus ready, replay C degraded, CLI works in the container | Judges can re-run it from the repo | Arif |
+| 13:40 | Requirements trace written (docs/REQUIREMENTS_TRACE.md); 4 gaps found: false-positive outcomes, Banglish alert, written end-to-end flows, Grafana | Check the build against every line of the brief | Arif |
+| 13:48 | Console simplified: no sidebar, five big tabs, tonight's plan first, one card per important area with a plain headline and an Open button, case page led by a plain summary and a simple action box; resolve/close ask for an outcome incl. false positives | User feedback: the UI was hard to use | Arif |
+| 14:26 | Grafana added with a provisioned 12-panel dashboard (:3000, no login) | Brief recommends Prometheus/Grafana-style tooling | Arif |
+| 14:40 | All four gaps closed; screenshots, demo script, README refreshed | | Arif |
 
 ## Milestones and checkpoints
 
