@@ -195,7 +195,7 @@ Each role: `run(state: WorldState) -> dict[str, RoleOutput]`, one output per DMA
 - **Credibility:** channel weight app / call_center / ward_booth 1.0, social 0.4. Cluster weight = max channel weight in the cluster (+0.1 if geolocated).
 - **Score:** `clip(sum(cluster weights in 6 h) / 4, 0, 1)`.
 - **Confidence:** 0.8, × 0.5 if social media is over 60% of raw reports (viral risk), +0.1 if 2 or more channel types.
-- **Evidence:** "10 reports in 18 min → 3 unique complaints; 7 of 10 from social media; 4 had no area hint (mapped by landmark)".
+- **Evidence:** "10 reports in 18 min → 3 unique complaints; 8 of 10 from social media; 3 had no area hint (mapped by landmark)".
 
 ### 9.4 Impact ranker and crew plan (`roles/impact.py`)
 - **Critical sites** in the DMA or within 500 m of its centroid: hospital 1.0, clinic 0.8, school 0.6, other 0.4 (max + 0.1 per extra site, cap 1). Distance by haversine.
