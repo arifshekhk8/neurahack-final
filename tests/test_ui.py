@@ -1,4 +1,4 @@
-"""Smoke and flow tests for the operator console in ui_arif/ (talks to a real API server started in a thread)."""
+"""Smoke and flow tests for the operator console in ui/ (talks to a real API server started in a thread)."""
 import socket
 import threading
 import time
@@ -11,7 +11,7 @@ from streamlit.testing.v1 import AppTest
 from nrw import faults
 from nrw.api import create_app
 
-APP = str(__import__("pathlib").Path(__file__).resolve().parents[1] / "ui_arif" / "app.py")
+APP = str(__import__("pathlib").Path(__file__).resolve().parents[1] / "ui" / "app.py")
 
 
 def _free_port() -> int:

@@ -12,7 +12,7 @@ Prerequisites: Docker Desktop (with Compose v2), about 2 GB free. No API key nee
 
 ```bash
 git clone https://github.com/arifshekhk8/neurahack-final.git && cd neurahack-final
-docker compose up --build          # API :8000 · operator UI :8501 · Arif's console :8502 · Prometheus :9090 · Postgres (internal)
+docker compose up --build          # API :8000 · operator UI :8501 · Prometheus :9090 · Postgres (internal)
 ```
 
 On start the API loads the Data_Pack baseline from `data/Data_Pack/` and the labelled generated history from `data/generated/`, then runs the fusion. Check health with `curl -s localhost:8000/health`, or open http://localhost:8501.
@@ -48,8 +48,7 @@ nrw/                 backend package (FastAPI + intelligence)
   explain.py         evidence card, Bangla alert, guarded LLM wording
   observability.py   redacted JSON event log, Prometheus metrics
   api.py, cli.py     HTTP API and command line
-ui/                  Streamlit operator app by Saikat (talks to the API only)
-ui_arif/             Arif's operator console, built in parallel for comparison (port 8502)
+ui/                  Streamlit operator console (talks to the API only)
 deploy/              Dockerfile, prometheus.yml
 loadtest/            Locust file + results
 tests/               pytest: ingest, roles, fusion, cases, scenarios A-E, API
