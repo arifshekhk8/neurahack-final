@@ -120,3 +120,13 @@ def test_every_role_pattern_has_bangla_and_english(gul):
     bn = explain.alert_bn(gul.model_copy(update={"patterns": sorted(ALL_PATTERNS)}))
     for english in ("aged work order", "viral repetition", "recently normalised", "demand driven"):
         assert english not in bn
+
+
+def test_banglish_alert(gul, result):
+    """Recommended in the brief: a Banglish (Bangla in Latin letters) alert sample."""
+    for it in (gul, item(result, "DMA-GUL-014")):
+        txt = explain.alert_banglish(it)
+        assert "DMA-GUL-014" in txt and "panir" in txt and "astha" in txt
+        assert not any("ঀ" <= ch <= "৿" for ch in txt)          # Latin letters only
+        assert not [w for w in explain.BANNED_WORDS if w in txt.lower()]
+        assert explain.number_guard(txt, it)                               # every number comes from the item

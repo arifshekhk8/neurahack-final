@@ -190,6 +190,47 @@ def alert_bn(item) -> str:
     return _scrub(" ".join(parts))
 
 
+BAND_BANGLISH = {"high": "beshi", "medium": "majhari", "low": "kom"}
+
+
+def alert_banglish(item) -> str:
+    """Banglish alert (Bangla written in Latin letters, as many people text it). Numbers come only from the item."""
+    parts = [f"{item.dma_name} ({item.dma_id}) elakay:"]
+    nf = _ev(item, field="night_flow_kl_h")
+    if nf is not None and isinstance(nf.value, (int, float)) and nf.baseline:
+        m = re.search(r"([+-]?\d+(?:\.\d+)?)%", nf.label)
+        pct = m.group(1).lstrip("+") if m else None
+        more = "beshi" if not (pct or "").startswith("-") else "kom"
+        parts.append(f"raate panir probaho shabhabik er cheye {pct.lstrip('-') + '% ' if pct else ''}{more} "
+                     f"({_fmt(nf.value)} vs {_fmt(nf.baseline)} kL/h).")
+    rep = _ev(item, field="unique_complaints")
+    if rep is not None and rep.value not in (None, "", 0):
+        parts.append(f"Shesh koyek ghontay {_fmt(rep.value)} ta alada obhijog esheche.")
+    if "billing_artifact" in item.patterns:
+        parts.append("Eta billing er hishab er bhul, panir opochoy na.")
+    if item.frozen_since:
+        parts.append(f"Pressure sensor er data {_local(item.frozen_since).split(' UTC')[0]} UTC theke update hoyni.")
+    if item.conflicts:
+        parts.append("Bivinno shonket er moddhe mil nei.")
+    parts.append(f"Tai ei mullayon e astha {BAND_BANGLISH.get(item.confidence_band, item.confidence_band)} "
+                 f"({item.confidence:.2f}).")
+    step = (item.next_step or "").lower()
+    if "acoustic" in step:
+        nxt = "acoustic crew pathiye pipe e leak ache kina jachai kora"
+    elif "verify" in step:
+        nxt = "age phone kore obhijog jachai kora, tarpor dorkar hole team pathano"
+    elif "meter" in step or "billing" in step:
+        nxt = "meter o billing er data check kora"
+    elif "monitor" in step or "no field action" in step:
+        nxt = "nojor rakha; ekhon team pathanor dorkar nei"
+    else:
+        nxt = "mathe giye bishoyta jachai kora"
+    parts.append(f"Porer nirapod podokkhep: {nxt}. Eta shudhu poramorsho; siddhanto neben coordinator.")
+    if item.review_required:
+        parts.append("Manush er review dorkar.")
+    return _scrub(" ".join(parts))
+
+
 def _numbers(text: str) -> list[str]:
     text = text.translate(_ASCII_DIGITS)
     text = re.sub(r"(?<=\d),(?=\d{3})", "", text)
