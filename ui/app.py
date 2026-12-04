@@ -57,16 +57,24 @@ st.set_page_config(page_title="Leak priority console", page_icon="💧", layout=
 CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;600&family=Hind+Siliguri:wght@400;600&display=swap');
-:root { --paper:#EEF3F6; --ink:#13293D; --wasa:#1B6CA8; --amber:#C98A0B; --crimson:#B3261E; --teal:#2A7F75; --line:#C9D6DF; --soft:#3D5568; }
+:root { --paper:#F1F4F8; --ink:#0B1B2E; --wasa:#145C9E; --amber:#B07400; --crimson:#B3261E; --teal:#1F7268; --line:#CBD5E1; --soft:#334155; --navy:#0B2340; }
 .stApp { background: var(--paper); color: var(--ink); }
 .stApp, .stApp p, .stApp li, .stApp label, .stApp input, .stApp textarea, .stApp button,
 .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp [data-testid="stMarkdownContainer"],
 .stApp [data-testid="stMetric"] *, .stApp [data-testid="stCaptionContainer"] {
   font-family: 'Atkinson Hyperlegible', system-ui, sans-serif !important; }
 .stApp [data-testid="stIconMaterial"] { font-family: 'Material Symbols Rounded' !important; }
-.stApp header[data-testid="stHeader"] { background: var(--paper); }
 .stApp [data-testid="stAppDeployButton"], .stApp [data-testid="stMainMenu"] { display: none; }
-.block-container { padding-top: 3.4rem; max-width: 1180px; }
+.block-container { padding: 2.85rem 2.5rem 3rem 2.5rem; max-width: 1640px; }
+.stApp header[data-testid="stHeader"] { background: var(--navy) !important; }
+.appbar { background: var(--navy); color: #fff; margin: 0 -2.5rem 1.1rem -2.5rem; padding: 0.95rem 2.5rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; }
+.appbar .brand { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; color: #fff; }
+.appbar .brand span { font-weight: 400; color: #B8C7DA; margin-left: 0.6rem; font-size: 1rem; }
+.appbar .st { font-size: 1rem; color: #E2E8F0; }
+.appbar .st b { color: #fff; }
+.appbar .pill { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 999px; font-weight: 700; margin-right: 0.9rem; }
+.appbar .pill.ok { background: #DCFCE7; color: #14532D; } .appbar .pill.warn { background: #FEF3C7; color: #78350F; }
+.appbar .pill.bad { background: #FEE2E2; color: #7F1D1D; }
 /* page tabs */
 .stApp div[role="radiogroup"][aria-label="Page"] { gap: 0.4rem; flex-wrap: wrap; }
 .stApp div[role="radiogroup"][aria-label="Page"] label { background: #fff; border: 1px solid var(--line); border-radius: 999px;
@@ -79,37 +87,37 @@ CSS = """
 .status b { color: var(--ink); font-size: 1.15rem; }
 .dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; margin-right: 0.35rem; }
 .dot.ok { background: var(--teal); } .dot.warn { background: var(--amber); } .dot.bad { background: var(--crimson); }
-.banner { padding: 0.75rem 1rem; margin: 0.35rem 0 0.7rem 0; border-left: 6px solid; font-size: 1.05rem; background: #fff; }
+.banner { padding: 0.8rem 1.1rem; margin: 0.35rem 0 0.8rem 0; border-left: 6px solid; border-radius: 6px; font-size: 1.05rem; background: #fff; color: var(--ink); }
 .banner.amber { border-color: var(--amber); background: #FDF3DC; }
 .banner.crimson { border-color: var(--crimson); background: #FBE4E2; }
-.plan { background: #fff; border: 2px solid var(--wasa); padding: 0.8rem 1rem; height: 100%; }
-.plan.review { border-color: var(--amber); background: #FFFBF1; }
-.plan.empty { border-style: dashed; border-color: var(--line); color: var(--soft); }
-.plan h5 { margin: 0 0 0.3rem 0; font-size: 0.95rem; color: var(--soft); font-weight: 400; }
-.plan .big { font-size: 1.25rem; font-weight: 700; }
-.rank { font-size: 2.2rem; font-weight: 700; color: var(--wasa); line-height: 1; text-align: center; }
+.plan { background: #fff; border: 1px solid var(--line); border-top: 5px solid var(--wasa); border-radius: 10px; padding: 1rem 1.2rem; height: 100%; box-shadow: 0 1px 2px rgba(15,23,42,.06); }
+.plan.review { border-top-color: var(--amber); background: #FFFBEB; }
+.plan.empty { border-top-color: var(--line); color: var(--soft); background: #F8FAFC; }
+.plan h5 { margin: 0 0 0.35rem 0; font-size: 0.95rem; color: var(--soft); font-weight: 700; }
+.plan .big { font-size: 1.3rem; font-weight: 700; color: var(--ink); }
+.rank { font-size: 2.4rem; font-weight: 700; color: var(--wasa); line-height: 1; text-align: center; }
 .aname { font-size: 1.2rem; font-weight: 700; }
 .aname span { font-weight: 400; color: var(--soft); }
-.headline { font-size: 1.05rem; margin: 0.15rem 0; }
-.next { font-size: 0.95rem; color: var(--soft); }
-.chip { display: inline-block; padding: 0.05rem 0.55rem; border-radius: 999px; font-size: 0.85rem; margin-right: 0.3rem; border: 1px solid; }
-.chip.high { border-color: var(--wasa); color: var(--wasa); }
-.chip.medium { border-color: var(--amber); color: #7A5200; }
-.chip.low { border-color: var(--crimson); color: var(--crimson); }
+.headline { font-size: 1.12rem; margin: 0.2rem 0 0.35rem 0; color: var(--ink); }
+.next { font-size: 0.98rem; color: var(--soft); margin-top: 0.3rem; }
+.chip { display: inline-block; padding: 0.12rem 0.65rem; border-radius: 999px; font-size: 0.88rem; font-weight: 700; margin-right: 0.35rem; border: 1px solid; }
+.chip.high { border-color: #93C5FD; background: #DBEAFE; color: #1E3A8A; }
+.chip.medium { border-color: #FCD34D; background: #FEF3C7; color: #78350F; }
+.chip.low { border-color: #FCA5A5; background: #FEE2E2; color: #7F1D1D; }
 .tag.done { background: #E3F2EE; border-color: var(--teal); color: #1D5C54; }
 .tag { display: inline-block; padding: 0.05rem 0.55rem; background: #FDF1D8; border: 1px solid var(--amber); color: #6B4700;
   font-weight: 700; font-size: 0.85rem; }
-.bar { height: 18px; background: #DCE6EC; position: relative; display: flex; margin-top: 0.5rem; }
+.bar { height: 20px; background: #E2E8F0; border-radius: 4px; overflow: hidden; position: relative; display: flex; margin-top: 0.5rem; }
 .seg { height: 100%; }
 .hatch { position: absolute; top: 0; left: 0; height: 100%; }
 .hatch.medium { background: repeating-linear-gradient(135deg, rgba(255,255,255,0) 0 6px, rgba(255,255,255,.65) 6px 10px); }
 .hatch.low { background: repeating-linear-gradient(135deg, rgba(255,255,255,0) 0 3px, rgba(255,255,255,.8) 3px 9px); }
-.prio { font-size: 0.9rem; color: var(--soft); margin-top: 0.2rem; }
+.prio { font-size: 0.92rem; color: var(--soft); margin-top: 0.3rem; }
 .legend span { display: inline-block; margin-right: 0.9rem; font-size: 0.88rem; color: var(--soft); }
 .legend i { display: inline-block; width: 0.75rem; height: 0.75rem; margin-right: 0.3rem; vertical-align: -1px; }
 .legend i.striped { background: repeating-linear-gradient(135deg, var(--wasa) 0 3px, #fff 3px 6px); outline: 1px solid var(--wasa); }
-.sum { background: #fff; padding: 0.9rem 1.1rem; margin-bottom: 0.6rem; border-left: 5px solid var(--wasa); }
-.sum.amber { border-left-color: var(--amber); background: #FFFBF1; }
+.sum { background: #fff; padding: 1rem 1.2rem; margin-bottom: 0.7rem; border: 1px solid var(--line); border-left: 5px solid var(--wasa); border-radius: 8px; }
+.sum.amber { border-left-color: var(--amber); background: #FFFBEB; }
 .sum h4 { margin: 0 0 0.35rem 0; font-size: 1.05rem; }
 .sum ul { margin: 0; padding-left: 1.1rem; } .sum li { margin: 0.15rem 0; }
 .steps { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.3rem 0 0.8rem 0; }
@@ -121,15 +129,17 @@ CSS = """
   background: #fff; border-left: 5px solid var(--wasa); padding: 0.9rem 1rem; line-height: 1.5; }
 .bangla { font-family: 'Hind Siliguri', sans-serif !important; font-size: 1.15rem; line-height: 1.75; background: #fff;
   padding: 0.9rem 1rem; border-left: 5px solid var(--teal); }
-.box { padding: 0.55rem 0.9rem; margin: 0.3rem 0; background: #fff; border-left: 4px solid var(--line); }
-.role { background: #fff; padding: 0.7rem 0.9rem; border-top: 4px solid var(--line); min-height: 7.5rem; }
+.box { padding: 0.6rem 0.95rem; margin: 0.35rem 0; background: #fff; border: 1px solid var(--line); border-left: 4px solid #94A3B8; border-radius: 6px; }
+.role { background: #fff; padding: 0.8rem 1rem; border: 1px solid var(--line); border-top: 4px solid #94A3B8; border-radius: 8px; min-height: 7.5rem; }
 .role h4 { margin: 0 0 0.3rem 0; font-size: 1rem; }
 .role .score { font-size: 1.6rem; font-weight: 700; }
 .role.down { border-top-color: var(--crimson); opacity: 0.75; }
 .role.degraded { border-top-color: var(--amber); }
 .small { font-size: 0.88rem; color: var(--soft); }
-.scen { background: #fff; padding: 0.8rem 1rem; border: 1px solid var(--line); min-height: 6.5rem; }
+.scen { background: #fff; padding: 0.9rem 1.1rem; border: 1px solid var(--line); border-radius: 10px; min-height: 6.5rem; }
 .scen b { font-size: 1.1rem; }
+.stApp [data-testid="stVerticalBlockBorderWrapper"], .stApp div[data-testid="stVerticalBlock"] > div > div[data-testid="stVerticalBlockBorderWrapper"] { background: #fff; border-color: var(--line) !important; border-radius: 10px; box-shadow: 0 1px 2px rgba(15,23,42,.05); }
+.stApp h2 { font-size: 2rem; } .stApp h4 { font-size: 1.3rem; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 """
@@ -280,7 +290,6 @@ def bar_html(it: dict) -> str:
 
 # ---------------------------------------------------------------- shared chrome
 st.session_state.setdefault("page", "Queue")
-st.radio("Page", list(PAGES), key="page", horizontal=True, format_func=PAGES.get, label_visibility="collapsed")
 
 try:
     queue = api_get("/api/queue")
@@ -294,8 +303,10 @@ by_id = {i["dma_id"]: i for i in items}
 ok = queue["global_ingest_status"] == "ok" and not queue.get("fallback") and not queue.get("read_only")
 dot = "ok" if ok else ("bad" if queue.get("fallback") or queue.get("read_only") else "warn")
 state_txt = "All systems normal" if ok else ("Running in safe mode" if dot == "bad" else "Some data is late")
-st.markdown(f"<div class='status'><span><span class='dot {dot}'></span><b>{state_txt}</b></span>"
-            f"<span>Time in the data: <b>{esc(when(queue['as_of']))}</b></span></div>", unsafe_allow_html=True)
+st.markdown(f"<div class='appbar'><div class='brand'>💧 Leak priority console<span>Water loss command centre</span></div>"
+            f"<div class='st'><span class='pill {dot}'>{state_txt}</span>Time in the data: <b>{esc(when(queue['as_of']))}</b>"
+            f"</div></div>", unsafe_allow_html=True)
+st.radio("Page", list(PAGES), key="page", horizontal=True, format_func=PAGES.get, label_visibility="collapsed")
 if queue.get("read_only"):
     st.markdown("<div class='banner crimson'><b>Database unreachable.</b> You are seeing the last saved list. "
                 "Actions, uploads and replays are paused; the screen recovers by itself when the database is back."
