@@ -162,7 +162,7 @@ def test_resolve_dma():        # {"text":"low pressure dhanmondi","landmark":Non
                                # {"text":"Mirpur e pani nai","landmark":None,"dma_id_hint":None} -> (None,"ambiguous_location")
 def test_issue_negation():     assert issue_type("ধানমন্ডি ২৭ জলাবদ্ধতা না পানি নেই") == "no_water"
 def test_gul_baseline_reports(state):   # GUL: 3 raw reports -> 2 unique complaints (evidence)
-def test_scenario_b_clusters(state_b):  # DHN: 10 raw -> 2..5 unique; evidence text contains "7 of 10"; confidence <= 0.5
+def test_scenario_b_clusters(state_b):  # DHN: 10 raw -> 2..5 unique; evidence text contains "8 of 10"; confidence <= 0.5
 ```
 `state_b` = baseline plus `citizen_reports_burst.csv` ingested, `as_of=2025-12-01T18:00:00Z`.
 - [ ] **Step 2:** run → FAIL · **Step 3:** implement (scikit-learn `TfidfVectorizer(analyzer="char_wb", ngram_range=(2,4))`) · **Step 4:** run → PASS

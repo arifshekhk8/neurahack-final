@@ -14,18 +14,19 @@ from contextlib import asynccontextmanager
 
 import pandas as pd
 from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import Response
+from fastapi.responses import PlainTextResponse, Response
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
-from nrw import MODEL_VERSION, POLICY_VERSION, db, faults
+from nrw import MODEL_VERSION, POLICY_VERSION, cases, db, faults
 from nrw.config import Settings, get_settings
 from nrw.contracts import QueueResult
 from nrw.fusion import run_pipeline
 from nrw.ingest.loaders import ingest_rows, load_baseline, missing_columns, parse_bytes
+from nrw.ingest import scenarios
 from nrw.ingest.validate import ENTITIES
-from nrw.observability_hooks import emit, install_middleware
+from nrw.observability_hooks import emit, install_middleware, set_gauge
 from nrw.state import load_state
 
 
@@ -34,8 +35,13 @@ class FaultIn(BaseModel):
     down: bool
 
 
-class DBUnavailable(Exception):
-    pass
+class ActionIn(BaseModel):
+    action: str
+    actor: str
+    note: str = ""
+    owner: str | None = None
+    crew_id: str | None = None
+    expected_status: str | None = None
 
 
 class Service:
@@ -68,9 +74,11 @@ class Service:
     # ---- DB health -----------------------------------------------------------------------------------------------
     def db_ok(self) -> bool:
         if "db" in faults.active():
+            set_gauge("DB_UP", 0)
             return False
         ts, ok = self._db_ok_cache
         if time.monotonic() - ts < 1.0:
+            set_gauge("DB_UP", 1 if ok else 0)
             return ok
         try:
             with self.engine.connect() as c:
@@ -79,6 +87,7 @@ class Service:
         except Exception:
             ok = False
         self._db_ok_cache = (time.monotonic(), ok)
+        set_gauge("DB_UP", 1 if ok else 0)
         return ok
 
     def require_db(self) -> None:
@@ -103,11 +112,14 @@ class Service:
             self.snapshot = res
             self.snapshot_at = res.as_of
             self.role_health = self._role_health(res)
+            set_gauge("REVIEW_REQUIRED", sum(i.review_required for i in res.items))
+            set_gauge("STALE_DMAS", int(state.sensors[state.sensors.feed_status.isin(["stale", "offline"])].dma_id.nunique()))
             (self.settings.runtime / "snapshot.json").write_text(res.model_dump_json())
             return res
 
     def after_fusion(self, res: QueueResult) -> None:
-        """Hook for case syncing (Task 9)."""
+        """Open 'new' cases (never assigned by the system) for items that need attention."""
+        cases.sync_cases(self.engine, res.items)
 
     @staticmethod
     def _role_health(res: QueueResult) -> dict[str, str]:
@@ -135,6 +147,18 @@ def _records(engine, sql: str, **params) -> list[dict]:
     with engine.connect() as c:
         df = pd.read_sql(text(sql), c, params=params)
     return json.loads(df.to_json(orient="records"))
+
+
+def _dma_reports(engine, settings, dma_id: str) -> list[dict]:
+    """Reports mapped to this DMA (by hint, landmark or location) with the NLP fields the case page shows."""
+    from nrw.roles import reports as reports_role
+    df = reports_role.enrich(load_state(engine, settings.data_pack))
+    if df.empty:
+        return []
+    df = df[df.dma_resolved == dma_id].sort_values("ts")
+    cols = ["report_id", "ts", "channel", "text", "language", "language_detected", "landmark", "dma_id_hint",
+            "dma_resolved", "resolve_method", "issue", "cluster_id", "duplicate_of", "lat", "lon"]
+    return json.loads(df[cols].to_json(orient="records", date_format="iso"))
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -186,17 +210,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "read_only": q.read_only, "fallback": q.fallback}
 
     @app.get("/api/dma/{dma_id}")
-    def dma_detail(dma_id: str):
+    def dma_detail(dma_id: str, llm: int = 0):
         q = svc.queue()
         it = next((i for i in q.items if i.dma_id == dma_id), None)
         if it is None:
             raise HTTPException(404, f"Unknown DMA {dma_id}")
-        out = {"item": it.model_dump(), "card_en": None, "alert_bn": None, "llm_text": None}
+        out = {"item": it.model_dump(), "card_en": None, "alert_bn": None, "llm_text": None, "llm_source": None}
         try:
             from nrw import explain
             out["card_en"], out["alert_bn"] = explain.card_en(it), explain.alert_bn(it)
-        except Exception:
-            pass
+            if llm:  # only on request: it may call a paid API
+                out["llm_text"], out["llm_source"] = explain.llm_text(it, settings)
+        except Exception as e:
+            emit("explain_failed", dma_id=dma_id, reason=f"{type(e).__name__}: {e}"[:200])
         if not svc.db_ok():
             return {**out, "metrics": [], "reports": [], "work_orders": [], "pressure_events": [], "sensors": [],
                     "sites": [], "read_only": True}
@@ -204,7 +230,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         out.update(
             metrics=_records(e, "select dma_id, ts, metered_consumption_kl, night_flow_kl_h, inflow_kl, flags, source, "
                                 "obs_ts, flags_applied_at from dma_metrics where dma_id = :d order by ts", d=dma_id),
-            reports=_records(e, "select * from citizen_reports where dma_id_hint = :d order by ts", d=dma_id),
+            reports=_dma_reports(e, settings, dma_id),
             work_orders=_records(e, "select * from work_orders where dma_id = :d", d=dma_id),
             pressure_events=_records(e, "select * from pressure_events where dma_id = :d", d=dma_id),
             sensors=_records(e, "select * from sensors where dma_id = :d", d=dma_id),
@@ -255,6 +281,73 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def rejections():
         svc.require_db()
         return _records(svc.engine, "select * from ingest_rejections order by id desc")
+
+    @app.get("/api/cases")
+    def list_cases():
+        svc.require_db()
+        return cases.list_cases(svc.engine)
+
+    @app.get("/api/cases/{case_id}")
+    def get_case(case_id: str):
+        svc.require_db()
+        try:
+            return cases.get_case(svc.engine, case_id)
+        except KeyError:
+            raise HTTPException(404, f"Unknown case {case_id}")
+
+    @app.post("/api/cases/{case_id}/actions")
+    def case_action(case_id: str, body: ActionIn):
+        svc.require_db()
+        try:
+            out = cases.apply_action(svc.engine, case_id, body.action, body.actor, body.note, body.owner, body.crew_id,
+                                     body.expected_status)
+        except KeyError:
+            raise HTTPException(404, f"Unknown case {case_id}")
+        except cases.TransitionError as e:
+            raise HTTPException(409, str(e))
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        except DBAPIError:
+            raise HTTPException(503, "Database unavailable; the action was not saved.")
+        svc.refresh()
+        return out
+
+    @app.get("/api/audit/export")
+    def audit_export(format: str = "csv"):
+        svc.require_db()
+        if format == "json":
+            return json.loads(cases.export_audit(svc.engine, "json"))
+        return PlainTextResponse(cases.export_audit(svc.engine, "csv"), media_type="text/csv",
+                                 headers={"Content-Disposition": "attachment; filename=case_audit.csv"})
+
+    @app.get("/api/scenarios")
+    def list_scenarios():
+        return [{"id": k, "description": scenarios.DESCRIPTIONS[k], "files": v} for k, v in scenarios.SCENARIOS.items()]
+
+    @app.post("/api/scenarios/{scenario_id}/replay")
+    def replay(scenario_id: str):
+        svc.require_db()
+        try:
+            reps = scenarios.replay(svc.engine, scenario_id, settings)
+        except KeyError as e:
+            raise HTTPException(404, str(e))
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        res = svc.refresh()
+        return {"scenario": scenario_id.upper(), "as_of": res.as_of, "global_ingest_status": res.global_ingest_status,
+                "ingest": [r.model_dump() for r in reps]}
+
+    @app.post("/api/reset")
+    def reset():
+        svc.require_db()
+        scenarios.reset(svc.engine, settings)
+        res = svc.refresh()
+        return {"as_of": res.as_of, "global_ingest_status": res.global_ingest_status}
+
+    @app.post("/api/refresh")
+    def refresh():
+        svc.require_db()
+        return {"as_of": svc.refresh().as_of}
 
     @app.get("/api/admin/faults")
     def get_faults():

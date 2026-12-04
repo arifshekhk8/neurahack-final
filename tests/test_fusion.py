@@ -29,7 +29,7 @@ def test_review_required_rule(result):
             assert it.review_required and "R7_low_confidence" in it.rules_fired
 
 
-@pytest.mark.parametrize("role", ["temporal"])
+@pytest.mark.parametrize("role", ["temporal", "reports"])
 def test_role_down_r6(engine, settings, role):
     before = item(fusion.run_pipeline(load_state(engine, settings.data_pack)), "DMA-GUL-014")
     faults.set_fault(role, True)

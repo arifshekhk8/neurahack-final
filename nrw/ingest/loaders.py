@@ -106,6 +106,9 @@ def ingest_rows(engine: Engine, entity: str, rows: list[dict], source: str, sour
     _, table, keys = ENTITIES[entity]
     db.upsert(engine, table, [_to_table_row(entity, r, source, now) for r in accepted], keys)
     _log_rejections(engine, entity, source_file, rows, rejected, now)
+    if accepted:
+        from nrw.observability_hooks import emit
+        emit("ingest_accepted", entity=entity, source_file=source_file, source=source, count=len(accepted))
     return IngestReport(entity=entity, accepted=len(accepted), rejected=len(rejected), rejections=rejected)
 
 

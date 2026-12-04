@@ -159,7 +159,7 @@ def _assess(state: WorldState, dma: str, forest) -> RoleOutput:
     nf_uplift = row.night_flow_kl_h / med_nf - 1
     loss_z = (row.loss - med_l) / sd_l
     onset = _cusum_onset(days, day, med_nf, sd_nf)
-    if onset is not None and "billing_artifact" not in pats:
+    if onset is not None and nf_uplift >= 0.05 and "billing_artifact" not in pats:  # drift must still be present today
         pats.append("night_flow_drift")
     if prev is not None and not set(pats) & LOSS_PATTERNS and "billing_artifact" not in pats:
         prev_base = _baseline(days, days.index[-2])

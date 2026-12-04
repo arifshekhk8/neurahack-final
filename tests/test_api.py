@@ -77,3 +77,89 @@ def test_db_down_serves_snapshot(client):
 def test_metrics_endpoint(client):
     r = client.get("/metrics")
     assert r.status_code == 200 and ("python_info" in r.text or "process_" in r.text)
+
+
+def gul_case(client):
+    return next(c for c in client.get("/api/cases").json() if c["dma_id"] == "DMA-GUL-014")
+
+
+def test_cases_opened_without_owner(client):
+    cs = client.get("/api/cases").json()
+    assert {"DMA-GUL-014", "DMA-MDP-007"} <= {c["dma_id"] for c in cs}
+    assert all(c["owner"] is None and c["status"] == "new" for c in cs)
+
+
+def test_case_flow_via_api(client):
+    cid = gul_case(client)["case_id"]
+    r = client.post(f"/api/cases/{cid}/actions", json={"action": "assign", "actor": "coordinator: Meherab",
+                                                      "owner": "crew_lead_night", "crew_id": "CREW-N1",
+                                                      "expected_status": "new"})
+    assert r.status_code == 200 and r.json()["status"] == "assigned"
+    r = client.post(f"/api/cases/{cid}/actions", json={"action": "acknowledge", "actor": "crew_lead_night"})
+    assert r.json()["status"] == "acknowledged" and len(r.json()["audit"]) == 2
+    assert client.get(f"/api/cases/{cid}").json()["owner"] == "crew_lead_night"
+
+
+def test_case_illegal_action_409(client):
+    cid = gul_case(client)["case_id"]
+    assert client.post(f"/api/cases/{cid}/actions", json={"action": "resolve", "actor": "x"}).status_code == 409
+    assert client.post(f"/api/cases/{cid}/actions", json={"action": "assign", "actor": "x"}).status_code == 400
+    assert client.post("/api/cases/NOPE/actions", json={"action": "assign", "actor": "x", "owner": "y"}).status_code == 404
+    assert client.post(f"/api/cases/{cid}/actions", json={"action": "fly", "actor": "x"}).status_code == 400
+
+
+def test_audit_export(client):
+    cid = gul_case(client)["case_id"]
+    client.post(f"/api/cases/{cid}/actions", json={"action": "assign", "actor": "coordinator", "owner": "o"})
+    assert "coordinator" in client.get("/api/audit/export?format=csv").text
+    assert client.get("/api/audit/export?format=json").json()[0]["case_id"] == cid
+
+
+def test_replay_and_reset(client):
+    assert len(client.get("/api/scenarios").json()) == 5
+    r = client.post("/api/scenarios/B/replay")
+    assert r.status_code == 200 and r.json()["as_of"] == "2025-12-01T18:00:00Z"
+    dhn = next(i for i in client.get("/api/queue").json()["items"] if i["dma_id"] == "DMA-DHN-003")
+    assert dhn["review_required"] and "R1_reports_without_hydraulic" in dhn["rules_fired"]
+    reps = client.get("/api/dma/DMA-DHN-003").json()["reports"]
+    assert any(r["language_detected"] for r in reps) and len(reps) >= 10
+    assert client.post("/api/scenarios/Z/replay").status_code == 404
+    assert client.post("/api/reset").json()["as_of"] == "2025-12-01T16:30:00Z"
+    assert client.get("/api/queue").json()["as_of"] == "2025-12-01T16:30:00Z"
+
+
+def test_cli_load_replay_status(tmp_path, monkeypatch, capsys):
+    from nrw import cli
+    monkeypatch.setenv("NRW_RUNTIME", str(tmp_path))
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path}/cli.db")
+    assert cli.main(["load"]) == 0
+    assert cli.main(["replay", "B"]) == 0
+    assert cli.main(["status"]) == 0
+    assert "2025-12-01T18:00:00Z" in capsys.readouterr().out
+    assert cli.main(["replay", "Z"]) == 1
+
+
+def test_dma_detail_has_card_and_bangla_alert(client):
+    body = client.get("/api/dma/DMA-GUL-014").json()
+    assert body["card_en"].startswith("PRIORITY CASE: DMA-GUL-014") and "DMA-GUL-014" in body["alert_bn"]
+    assert body["llm_text"] is None
+
+
+def test_llm_wording_on_request_falls_back_without_key(client, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    body = client.get("/api/dma/DMA-GUL-014?llm=1").json()
+    assert body["llm_source"] == "template" and body["llm_text"].startswith("PRIORITY CASE")
+
+
+def test_gauges_follow_queue_and_db(client):
+    from prometheus_client import REGISTRY
+    client.post("/api/scenarios/C/replay")
+    q = client.get("/api/queue").json()
+    assert REGISTRY.get_sample_value("nrw_review_required_items") == sum(i["review_required"] for i in q["items"])
+    assert REGISTRY.get_sample_value("nrw_stale_dmas") == 2
+    client.post("/api/admin/faults", json={"target": "db", "down": True})
+    client.get("/health")
+    assert REGISTRY.get_sample_value("nrw_db_up") == 0
+    client.post("/api/admin/faults", json={"target": "db", "down": False})
+    client.get("/health")
+    assert REGISTRY.get_sample_value("nrw_db_up") == 1
