@@ -1,6 +1,6 @@
 # Load test
 
-## Method
+## Method (both runs)
 
 - Tool: Locust 2.48 headless (`loadtest/locustfile.py`), run with `make loadtest` against the full `docker compose up --build` stack (api + db + ui + prometheus), not the dev server.
 - Users: 10, 25 and 50, 60 s each, wait 0.5–1.5 s between requests.
@@ -10,7 +10,27 @@
 - Code under test: `main` at `8e7a437` (API, fusion, temporal and impact roles; hydraulic and reports roles were not merged yet, so they show as down) plus this branch.
 - Run: 4 Dec 2026, 11:19–11:22 BST. Spawn rate was equal to the user count (all users start in the first second). `make loadtest` now uses spawn rate 10/s as in §15.
 
-## Results
+## Final run (12:50, final code, all four roles)
+
+Run by Arif with `make reset && make loadtest` against the full `docker compose up --build` stack on `main` at `6270097` (all four roles, final console). Machine: MacBook with Apple M4 (10 cores), 16 GB RAM, Docker Desktop default resources; Locust on the same machine.
+
+| Users | Endpoint | Requests | p50 (ms) | p95 (ms) | p99 (ms) | RPS | Errors |
+|---|---|---|---|---|---|---|---|
+| 10 | all | 604 | 7 | 55 | 66 | 10.1 | 0 (0%) |
+| 10 | `/api/queue` | 486 | 6 | 9 | 23 | 8.1 | 0 |
+| 10 | `/api/dma/{id}` | 118 | 52 | 71 | 81 | 2.0 | 0 |
+| **25** | **all** | **1474** | **6** | **57** | **89** | **24.6** | **0 (0%)** |
+| 25 | `/api/queue` | 1160 | 4 | 9 | 24 | 19.4 | 0 |
+| 25 | `/api/dma/{id}` | 314 | 45 | 87 | 110 | 5.2 | 0 |
+| 50 | all | 2894 | 3 | 52 | 89 | 48.3 | 0 (0%) |
+| 50 | `/api/queue` | 2282 | 3 | 8 | 22 | 38.1 | 0 |
+| 50 | `/api/dma/{id}` | 612 | 36 | 87 | 110 | 10.2 | 0 |
+
+**Target met with a wide margin:** 0% errors at every level; p95 57 ms at 25 users (target < 300 ms). The queue stays under 10 ms at p95 because it is served from the cached fusion result. The DMA detail page is slower than in the first run (p95 87 ms vs 38–160 ms) because it now also runs the citizen-report NLP for the case page; it is still far below the target. The CSVs in `loadtest/results/` are from this run.
+
+## First run (11:19–11:22, two of four roles merged)
+
+### Results
 
 | Users | Endpoint | Requests | p50 (ms) | p95 (ms) | p99 (ms) | RPS | Errors |
 |---|---|---|---|---|---|---|---|

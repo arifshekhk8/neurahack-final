@@ -46,6 +46,9 @@ Write a line after every milestone, validation run and decision. The README, doc
 | L1 | 11:19 | 10 | 3 / 24 / 54 | 10.2 | 0% | compose stack, main 8e7a437 + meherab; 2 of 4 roles merged |
 | L2 | 11:20 | 25 | 3 / 29 / 83 | 25.5 | 0% | target p95 < 300 ms met |
 | L3 | 11:21 | 50 | 5 / 78 / 170 | 50.5 | 0% | /api/dma p99 380 ms (DB reads), queue p99 110 ms |
+| L4 | 12:47 | 10 | 7 / 55 / 66 | 10.1 | 0% | final code (all 4 roles, NLP on detail page), Apple M4 Mac |
+| L5 | 12:48 | 25 | 6 / 57 / 89 | 24.6 | 0% | target p95 < 300 ms met; queue p95 9 ms, detail p95 87 ms |
+| L6 | 12:50 | 50 | 3 / 52 / 89 | 48.3 | 0% | queue p95 8 ms, detail p95 87 ms |
 
 ## API spending
 
