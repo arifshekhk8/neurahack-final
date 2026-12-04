@@ -1,12 +1,15 @@
-# Core (installed by setup.sh). Heavy GPU work (torch, transformers, vLLM) runs on Kaggle, not the Mac.
+# Runtime: API + intelligence + operator UI (installed in the Docker images)
+fastapi
+uvicorn[standard]
+pydantic
+python-multipart
+jsonschema
 numpy
 pandas
 scikit-learn
 scipy
-matplotlib
-tqdm
-pydantic
+prometheus-client
 python-dotenv
 anthropic
 streamlit
-pytest
+requests

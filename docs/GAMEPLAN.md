@@ -1,50 +1,54 @@
-# Game plan for Fri 4 Dec
+# Game plan: Fri 4 Dec 2026, 10:00–17:00 (deadline 17:00 sharp)
 
-## The day (from the organisers' email)
+What we build is in [ARCHITECTURE.md](ARCHITECTURE.md). The tasks, with tests, are in [PLAN.md](PLAN.md). This page is who, when, and how we decide.
 
-| Time | What happens |
-|---|---|
-| 8:00–8:30 | Check-in (bring student IDs) |
-| 9:00 | Seated in the competition arena |
-| **9:30** | **Competition starts** |
-| **16:30** | **Competition ends** |
-| 17:00 | Top 10 announced (after evaluation) |
-| 17:30–19:30 | Presentations by the top 10 (≈ 12 minutes per team, so plan ~6–7 min talk + Q&A; confirm the format on the day) |
-| 20:00 | Top 5 announced, prize-giving |
+## Who does what
 
-We have **7 hours**. The top 10 is chosen by an evaluation we don't know yet. In the prelim, a hand review decided more than the leaderboard did ([LESSONS.md](LESSONS.md)), so plan for both: a strong result **and** a package that judges can verify and understand.
+| Person | Stream | Tasks in [PLAN.md](PLAN.md) | Also owns |
+|---|---|---|---|
+| **Arif** (+ Claude Code, 2 sessions) | Backend and intelligence (critical path) | 1–11: store, ingest, history, 4 roles, fusion, cases, scenarios, API, CLI | Integration; keeps `main` green; answers API contract questions |
+| **Saikat** (+ agent) | Operator app and validation | 14 UI (queue, case, map, scenarios, health), 16 validation report | Demo driver; rehearses B and C; fresh-clone test at 15:30 |
+| **Meherab** (leader, + agent) | Deploy, proof and docs | 12 explanations + Bangla, 13 observability module, 15 Docker Compose, 17 load test, 18 documents + CI | Talks to the organisers; scope and time calls; self-scores against the rubric; submits |
+
+Each stream works in its own files (see the File lines in PLAN.md), so merges stay easy. The contracts in ARCHITECTURE §6 are the handshake: the UI and the explanations build against them with mock data until the API is up.
 
 ## Time plan
 
-| Time | Phase | Output by the end |
+| Time | Phase | Done when (checkpoint) |
 |---|---|---|
-| 9:30–9:50 | **Read and decide (all three, no code).** Read the whole brief twice. Fill [PROBLEM.md](PROBLEM.md) and [RULES.md](RULES.md). Write down how we are judged. Collect questions for the organisers and ask them at once. Choose the playbook in [PLAYBOOKS.md](PLAYBOOKS.md) | Filled sheets, a one-paragraph plan, roles confirmed |
-| 9:50–10:40 | **Skeleton end to end.** Data loads; the simplest possible approach produces a valid deliverable (a baseline submission, or a demo that runs on one example). In parallel: a validation set and judging checklist (leader), a quick benchmark of 2–3 LLMs on 20–50 labelled rows if an LLM could help (Arif) | **Checkpoint 1 (10:40): something valid exists**, logged in [LOG.md](LOG.md) |
-| 10:40–12:30 | **Build sprint 1.** The approach most likely to win, measured on our validation set. Stand-up every 45 minutes (5 min: result, blocker, next) | **Checkpoint 2 (12:30): pick the final approach.** Drop dead ends |
-| 12:30–13:00 | Lunch in shifts (never all three away; something keeps running) | |
-| 13:00–15:00 | **Build sprint 2.** Improve the chosen approach, add robustness, add the analysis judges want (errors, languages/groups, failure cases), and polish the demo | Best result + analysis |
-| **15:00** | **FEATURE FREEZE.** No new ideas, models or features after this. Only fixes, packaging, slides | |
-| 15:00–15:45 | **Make it verifiable.** Fresh-clone run, final output from code, README, declarations, select final submission(s) | Package that re-runs from scratch |
-| 15:45–16:15 | **Package and present.** End-of-day checklist in [CHECKLIST.md](CHECKLIST.md). Slides draft, demo backup video | Ready to hand in |
-| 16:15–16:20 | **Submit** (target 16:20, hard stop 16:30). Screenshot the confirmation, push to GitHub | Submitted |
-| 16:30–17:30 | Rehearse the presentation twice, timed. Prepare Q&A answers | Ready if we are top 10 |
+| 10:00–10:50 | Read, analyse, plan, restructure the repo, reinstall Docker | ✅ Plan agreed, roles confirmed |
+| 10:50–12:15 | **Thin slice end to end.** Arif: Tasks 1, 2, 3, 4, a thin 8 (temporal + impact), then `/health` and `/api/queue` by **11:45**. Saikat: queue page on mock JSON, then live. Meherab: Dockerfile + compose against the API; Task 13; DATA_NOTE draft | **CP1 12:15:** `docker compose up` shows a ranked queue with factors in the UI. Tag `good-1215` |
+| 12:15–13:45 | **Scenarios and cases.** Arif: Tasks 5, 6, 7, full 8, 9, 10, rest of 11. Saikat: case page + scenario page. Meherab: Task 12, Prometheus, RESPONSIBLE_DESIGN draft | **CP2 13:45:** B and C replay correctly in the UI; one case goes assign → acknowledge → close with audit. Tag `good-1345` |
+| 13:00–14:00 | Lunch in shifts (never all away; one person always has the stack running) | |
+| 13:45–15:30 | **Resilience, proof, polish.** Fault switches and fallback demo; A, D, E; map; Bangla alert in the UI; LLM wording (if time); Task 16 validation numbers; Task 17 load test; CI | **CP3 15:15:** every line of [CHECKLIST.md](CHECKLIST.md) §1 can be shown live. Tag `good-1515` |
+| **15:30** | **FEATURE FREEZE.** From here: fixes, documents, rehearsal only | |
+| 15:30–16:15 | Fresh-clone test (Saikat, in `/tmp/fresh`, `docker compose up --build`, no `.env`). Final docs: architecture diagram, data note, responsible design, validation, load test, demo script. Rehearse B and C twice, and B+C together once | Package re-runs from scratch |
+| 16:15–16:40 | Final pass of [CHECKLIST.md](CHECKLIST.md) §2–3. Push, tag `final`. Submit (method: still to confirm with the organisers) | **Submitted by 16:40** (20 min margin) |
+| 16:40–17:00 | Buffer. Keep the stack running for the live demo; record a 2-minute backup video of B and C | |
 
-If the organisers announce a different schedule or extra milestones, rewrite this table first.
+Presentation: planned later (after submission), see [PRESENTATION.md](PRESENTATION.md).
 
 ## Rules for decisions
 
-1. **The leader decides** scope, submissions and timing when we disagree. Discuss for at most 3 minutes, then decide.
-2. **Validation, not intuition.** A change goes in only if it beats the current best on *our* validation set (or the judging checklist, for product tasks). Log the number.
-3. **Valid first, clever later.** Never be more than 30 minutes away from a valid, submittable state. Keep the last good version tagged (`git tag good-HHMM`).
-4. **Timebox experiments.** Each idea gets a time budget (usually 30–45 min). Over budget with no gain → drop it.
-5. **Spend money on coverage first.** If an LLM is the strongest tool, use a cheap, accurate model on everything before an expensive one on a few hard cases. Cost-check on 20 rows before any big run.
-6. **Submissions** (if there is a leaderboard): only after the validator says VALID, the change is logged, and the leader says yes. Keep at least one submission in reserve until the last hour.
-7. **Nothing manual in the output.** If a step can't be re-run from code by a stranger, it is not done.
-8. **Ask the organisers in writing** (or in front of witnesses) about anything unclear; note the answer in [RULES.md](RULES.md).
+1. **The leader decides** scope and timing when we disagree. Discuss for at most 3 minutes.
+2. **The rubric is the scoreboard.** Intelligence + fusion 25, app + cases 20, ingest + scenarios 15, resilience 15, deploy + load test 15, docs 10. Before adding anything, ask which line it moves.
+3. **Valid first, clever later.** Never be more than 30 minutes away from a working `docker compose up`. Tag good states: `git tag good-HHMM && git push --tags`.
+4. **Timebox every task** (PLAN.md shows the box). Over the box with no result → cut list, then move on.
+5. **B and C are sacred.** The judge picks one live. Rehearse both from a fresh reset.
+6. **Nothing manual in what judges see.** Every number in the UI and the documents comes from code that re-runs.
+7. **Ask the organisers in writing** about anything unclear; note the answer in [RULES.md](RULES.md).
+
+## How we work
+
+- **Stand-up every 45 minutes** (5 min): what works now, the blocker, the next task. The leader keeps time.
+- **One group chat** for links and decisions; each decision also gets a line in [LOG.md](LOG.md).
+- **Interrupt at once for:** an API contract change, a broken `main`, a rule question, anything costing money.
+- **Git:** `git pull --rebase` before every push; small commits with clear messages; no AI-attribution lines. Run `.venv/bin/python -m pytest -q` before pushing.
+- **AI agents** (Claude Code, Puku) read [AGENTS.md](../AGENTS.md). Give each one task from PLAN.md with its file names, and review the diff before committing.
 
 ## Checkpoint questions (every stand-up)
 
-- What is our current best result, and is it saved, logged and reproducible?
-- What is the single most valuable next step?
-- Is anyone blocked? Does anyone need a second pair of eyes?
-- Are we on time for the 15:00 freeze? If not, what do we cut?
+- Does `docker compose up` still work on `main`? Is the last good state tagged?
+- Can we replay B and C right now?
+- What is the single most valuable next step for the rubric?
+- Are we on time for the 15:30 freeze? If not, what do we cut (PLAN.md cut list)?

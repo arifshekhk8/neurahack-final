@@ -1,66 +1,54 @@
 # Checklists
 
-## Tonight (Thu 3 Dec)
+## 1. Pre-demo checklist (the brief's §14; all must be showable live by 15:15)
 
-### ⚠️ Before 10:00 PM: Puku enrollment (each of us, separately)
-- [ ] Meherab filled in the Puku enrollment form: https://forms.gle/3fkpsyRT8PUgbHoQ7
-- [ ] Saikat filled it in
-- [ ] Arif filled it in
-- [ ] Each of us installed Puku and checked it opens: `npm install -g @puku/puku-cli` (needs Node 20+), or the native installer from https://puku.sh/docs/puku-cli/introduction. The editor is a VS Code fork: https://puku.sh/docs/puku-editor/introduction
-- [ ] Each of us tried one small task with it inside this repo (for example "explain toolkit/evaluate.py"), so we know how sign-in and tool approval work
+- [ ] ≥2 ingest source types operational (we have 8 + scenario bundles + upload)
+- [ ] ≥3 intelligence roles named and demonstrated (temporal, hydraulic, reports, impact: factor bars on the queue)
+- [ ] Fusion policy shown on conflicting or multi-role signals (Scenario B: rule R1 on the card)
+- [ ] Ranked queue with visible factors
+- [ ] ≥2 risk pattern types with evidence (physical loss, night-flow drift, billing artifact, demand surge, report cluster)
+- [ ] Case: owner, status, at least one transition (assign → acknowledge → close), audit visible and exportable
+- [ ] Stale or missing data handled safely (**rehearse C** from a fresh reset)
+- [ ] Report flood without over-certainty (**rehearse B** from a fresh reset)
+- [ ] B and C together on the same baseline (tie-break rehearsal)
+- [ ] Deploy steps work on a clean machine (fresh clone, no `.env`)
+- [ ] Architecture diagram and load-test results with latency and errors
+- [ ] Operator-facing application (not a notebook)
+- [ ] Safe language; no theft-proof claims (banned-word test passes)
+- [ ] Resilience and load-test evidence ready live: fault switches (reports down, fusion down, db down, llm down), invalid upload
 
-### Laptops (each of us)
-- [ ] Repo cloned and `bash setup.sh` run; `.venv/bin/python -m pytest -q` shows **5 passed**
-- [ ] Logged in and tested: GitHub (`gh auth status`), Kaggle CLI (`kaggle competitions list` works), Google account (Slides/Drive)
-- [ ] Optional: CPU PyTorch for local transformer tests: `bash setup.sh --torch` (~1 GB download, do it on home Wi-Fi)
-- [ ] Claude Code / VS Code updated; laptop OS updates done tonight, **not** in the morning
-- [ ] Free disk space ≥ 20 GB (data + models)
-- [ ] Phone hotspot works with the laptop (backup internet)
+## 2. Deliverables (the brief's §13)
 
-### API keys and money (Arif)
-- [ ] **Create a NEW Anthropic API key for the Final** with a spending limit (the prelim key sits in a ZIP shared by link). Put it in `.env` on the laptop that runs API calls. Decide the budget tonight: $____
-- [ ] `python -m toolkit.llm ping` prints `'OK'` and a cost line
-- [ ] Revoke the prelim key once the organisers confirm prelim verification is over
-- [ ] Note which paid services we are allowed to use, if the rules say anything (check again on the day)
+| # | Deliverable | File / place | Owner | Done |
+|---|---|---|---|---|
+| 1 | Working end-to-end application | `docker compose up --build` | Arif | [ ] |
+| 2 | Setup and deployment instructions | `README.md` | Meherab | [ ] |
+| 3 | Architecture diagram | `docs/ARCHITECTURE.md` (mermaid + PNG export) | Meherab | [ ] |
+| 4 | Evidence for ≥3 roles + validation approach | `docs/VALIDATION.md`, `tests/` | Saikat | [ ] |
+| 5 | Operator UI | `ui/` | Saikat | [ ] |
+| 6 | Data note + responsible-design note | `docs/DATA_NOTE.md`, `docs/RESPONSIBLE_DESIGN.md` | Meherab | [ ] |
+| 7 | Observability evidence | `/metrics`, Prometheus screenshot, `events.jsonl` sample | Meherab | [ ] |
+| 8 | Resilience demonstration | Health page switches; `docs/DEMO_SCRIPT.md` | Saikat | [ ] |
+| 9 | Load-test method and results | `docs/LOADTEST.md`, `loadtest/results/` | Meherab | [ ] |
+| 10 | Live demonstration ready | `docs/DEMO_SCRIPT.md`, stack warm, backup video | All | [ ] |
+| + | Ingest tests, policy version in API, audit export | `tests/`, `/api/queue`, `/api/audit/export` | Arif | [ ] |
 
-### Team (all)
-- [ ] Agree roles in [TEAM.md](TEAM.md) (proposal is there; change it if you like)
-- [ ] Teammates added to this GitHub repo and able to push
-- [ ] One group chat for the day (files, links, decisions)
-- [ ] Read [LESSONS.md](LESSONS.md) and [GAMEPLAN.md](GAMEPLAN.md) once (10 minutes)
-- [ ] Sleep. The day runs 8:00 AM – 9:00 PM.
+## 3. Before we submit (from 16:15; the leader ticks every line)
 
-## Bag list (pack tonight)
+- [ ] Feature freeze respected since 15:30 (fixes only)
+- [ ] **Fresh-clone test** by someone who didn't write the code: `git clone` into `/tmp/fresh`, `docker compose up --build`, no `.env` → UI shows the queue, B and C replay
+- [ ] `.venv/bin/python -m pytest -q` all green; CI green on the last commit
+- [ ] Generated history and load-test results are committed and match the documents
+- [ ] [DECLARATIONS.md](DECLARATIONS.md) complete and copied into the README
+- [ ] No key or token in any committed file: `git grep -n -i "sk-ant\|api_key\s*=" -- ':!*.example'` finds nothing
+- [ ] README explains in plain English: what it is, how to run, how to replay B and C, limitations
+- [ ] Everything committed and pushed; `git tag final && git push --tags`
+- [ ] Submitted the way the organisers asked; screenshot of the confirmation in the group chat
+- [ ] Submitted **by 16:40** (deadline 17:00)
 
-- [ ] **University student ID card** (mandatory: no ID, no entry)
-- [ ] **At least one power strip** for the team (required by the organisers) + one extension cable if we have one
-- [ ] Laptops + chargers (all three), phone chargers, power bank
-- [ ] Mouse, USB-C hub / HDMI adapter (for presenting from our own laptop)
-- [ ] Headphones (to watch tutorials or record a demo without noise)
-- [ ] Water, snacks
-- [ ] A pen and a notebook (sketching the architecture and slides is faster on paper)
+## 4. Demo setup (16:40 onwards)
 
-## Morning (Fri 4 Dec)
-
-- [ ] Leave in time to be at NSU for **check-in 8:00–8:30 AM** (traffic!). Seated in the arena **by 9:00**
-- [ ] Laptops charged to 100%, power strip plugged in
-- [ ] Connect to the venue Wi-Fi; test `git pull`, Kaggle and the API on each laptop
-- [ ] `git pull` on all laptops; Puku and Claude Code open
-- [ ] Open [GAMEPLAN.md](GAMEPLAN.md), [PROBLEM.md](PROBLEM.md) and [RULES.md](RULES.md) on the leader's screen
-- [ ] Silence phones except the leader's (organisers may call the team leader)
-
-## End of day: before we submit (from 15:45)
-
-Do **every** line, in order. The leader ticks.
-
-- [ ] Feature freeze respected since 15:00 (only fixes)
-- [ ] **Fresh-clone test:** someone who did not write the code clones the repo into a new folder, follows our README, and gets the same output
-- [ ] Final predictions/output produced by code only; validator says **VALID**
-- [ ] Submission matches the format in [PROBLEM.md](PROBLEM.md) exactly (file names, columns, ZIP layout, naming like `Team_Name`)
-- [ ] [DECLARATIONS.md](DECLARATIONS.md) complete; the same list is in the README / notebook that we hand in
-- [ ] No key, password or token in any committed file (`git grep -n -i "sk-ant\|api_key\s*=" -- ':!*.example'` finds nothing)
-- [ ] If the organisers need to re-run with our API key: key in the `.env` they asked for, **with enough credit left for their run**
-- [ ] README explains in plain English: problem, approach, validation, results, how to run, limitations
-- [ ] Slides draft + demo backup video ready ([PRESENTATION.md](PRESENTATION.md))
-- [ ] Everything committed and pushed; screenshot of the submission confirmation
-- [ ] Submitted **before 16:20** (10 minutes of margin)
+- [ ] Docker Desktop running; `docker compose up -d`; `make reset`; UI open at http://localhost:8501, warmed up
+- [ ] Browser zoom large; notifications off (Focus mode)
+- [ ] Backup video of B and C on the desktop
+- [ ] Laptop on power; phone hotspot ready as backup internet

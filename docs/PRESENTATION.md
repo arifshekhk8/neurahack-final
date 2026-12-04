@@ -1,5 +1,7 @@
 # Presentation (17:30–19:30, top 10 only)
 
+> **Not planned yet.** This is the generic outline from before the problem was known. We rewrite it for the water-loss platform after submitting (team decision, 10:20). Until then, don't spend time here.
+
 About 2 hours for 10 teams → roughly **12 minutes each**. Plan a **6–7 minute talk + live demo**, leaving time for questions. Confirm the exact format with the organisers in the morning and update this line: ______
 
 Start the slides at **15:45** (after the freeze), finish by 16:30, rehearse twice before 17:30. Use Google Slides so all three can edit; download a PDF copy as backup.

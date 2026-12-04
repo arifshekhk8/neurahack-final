@@ -1,68 +1,62 @@
-# Token Effort: NeuraHack 2026 Final
+# Water Loss & Leak Prioritization Command Platform
 
-**Fri 4 Dec 2026 · North South University, Bashundhara · competition 9:30 AM – 4:30 PM**
+**Team Token Effort** (Md. Meherab Hossain Talukder, Saikat, Md Arif Shekh) · NeuraHack 2026 Final, NSU · Fri 4 Dec 2026, 10:00–17:00
 
-Team **Token Effort**: Md. Meherab Hossain Talukder (leader), Saikat, Md Arif Shekh.
-We don't know the problem yet. This repo is set up so that we can start the moment it is announced.
+A decision-support platform for a city water utility's control room. It reads imperfect signals (DMA meter metrics, pressure events, work orders, citizen reports in Bangla, English and Banglish). Four intelligence roles judge where water is probably being lost. A fusion policy turns their outputs into a **ranked investigation queue** with evidence, a confidence level and a `review_required` flag. Humans own every case. When a feed goes stale or a model fails, the platform says so and lowers its confidence instead of guessing.
 
-## On the morning (in this order)
+> 🚧 **Being built today.** Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Tasks: [docs/PLAN.md](docs/PLAN.md) · Timeline and owners: [docs/GAMEPLAN.md](docs/GAMEPLAN.md)
 
-1. **[docs/CHECKLIST.md](docs/CHECKLIST.md)**: what to finish tonight, what to bring, and what to check when we sit down.
-2. **[docs/GAMEPLAN.md](docs/GAMEPLAN.md)**: the minute-by-minute plan for 9:30–16:30 and the rules for decisions.
-3. When the problem arrives, all three of us fill in **[docs/PROBLEM.md](docs/PROBLEM.md)** and **[docs/RULES.md](docs/RULES.md)** together (first 20 minutes).
-4. Pick the matching section of **[docs/PLAYBOOKS.md](docs/PLAYBOOKS.md)** and start building.
+## Run it (one command)
 
-## All documents
-
-| File | Use it for |
-|---|---|
-| [docs/CHECKLIST.md](docs/CHECKLIST.md) | Tonight, morning, bag list, and the end-of-day submission check |
-| [docs/GAMEPLAN.md](docs/GAMEPLAN.md) | Timeline, checkpoints, feature freeze, decision rules |
-| [docs/TEAM.md](docs/TEAM.md) | Who does what, how we talk, how we share code |
-| [docs/PROBLEM.md](docs/PROBLEM.md) | Fill-in sheet: problem, data, deliverables, how we are judged |
-| [docs/RULES.md](docs/RULES.md) | Fill-in sheet for the day's rules + our standing red lines + judging self-score |
-| [docs/PLAYBOOKS.md](docs/PLAYBOOKS.md) | What to do first for each kind of problem (prediction, few labels, LLM app, vision, open product) |
-| [docs/TOOLS.md](docs/TOOLS.md) | Command cheat sheet: toolkit, Kaggle, Claude API, Puku, git, demo |
-| [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md) | GPU and token optimisations to choose from once we have analysed the problem |
-| [docs/PRESENTATION.md](docs/PRESENTATION.md) | Slide outline, demo script, Q&A preparation |
-| [docs/LESSONS.md](docs/LESSONS.md) | What the preliminary taught us, turned into rules for today |
-| [docs/LOG.md](docs/LOG.md) | Every experiment, submission and decision, as it happens |
-| [docs/DECLARATIONS.md](docs/DECLARATIONS.md) | Every model, dataset, API and tool we use (judges check this) |
-| [AGENTS.md](AGENTS.md) / [CLAUDE.md](CLAUDE.md) | Instructions for AI coding agents (Claude Code, Puku) working in this repo |
-
-## Setup (each laptop, tonight)
+Prerequisites: Docker Desktop (with Compose v2), about 2 GB free. No API key needed; an optional Claude key in `.env` adds plain-language wording.
 
 ```bash
 git clone https://github.com/arifshekhk8/neurahack-final.git && cd neurahack-final
-bash setup.sh                      # Python 3.11 venv + core libraries; creates .env from .env.example
-.venv/bin/python -m pytest -q      # 5 tests, ~10 s, no internet or API needed
+docker compose up --build          # API :8000 · operator UI :8501 · Prometheus :9090
 ```
 
-Then put the API key in `.env` (only on the laptop that runs API calls). Never commit `.env`.
+On start the API loads the Data_Pack baseline from `data/Data_Pack/` and the labelled generated history from `data/generated/`, then runs the fusion. Check health with `curl -s localhost:8000/health`, or open http://localhost:8501.
 
-## What is ready to use
+**Replay a scenario:** in the UI, open *Scenarios* and click *Replay B* or *Replay C*. Or use `make replay S=B`, or `curl -X POST localhost:8000/api/scenarios/B/replay`. *Reset* goes back to the baseline.
 
-| Tool | Command | What it gives us |
-|---|---|---|
-| Text baseline | `python -m toolkit.baseline_text --train ... --test ... --text-col text --target label` | TF-IDF + logistic regression, cross-validated score, submission, saved model |
-| Tabular baseline | `python -m toolkit.baseline_tabular --train ... --test ... --target y` | Gradient boosting, handles missing values and categories, classification or regression |
-| Scoring | `python -m toolkit.evaluate --truth ... --pred ... --target label` | Macro-F1, accuracy, per-class report, confusion matrix (or RMSE/MAE/R²) |
-| Submission check | `python -m toolkit.validate_submission sub.csv --sample sample_submission.csv` | Columns, ids, row count, empty cells, allowed values → VALID / INVALID |
-| Blending | `python -m toolkit.blend --probs a.csv:0.5 b.csv:0.5 ...` | Weighted average of model probabilities |
-| Claude | `python -m toolkit.llm classify ... --limit 20` | Label rows with Claude (cached prompt, JSON answers, cost printout); `batch-submit` for half price |
-| Demo app | `.venv/bin/streamlit run app/streamlit_app.py` | Web demo that loads our saved model; add the day's features |
-| GPU fine-tune | `toolkit/gpu_train.py` (via `torch.distributed.run` on Kaggle) | Transformer classifier on both T4s: DDP, fp16, LoRA, grad checkpointing, per-epoch eval |
-| Open-LLM classifier | `toolkit/vllm_classify.py` | vLLM, 4-bit models, prefix caching, 1-token answers with probabilities, sharding |
-| Kaggle (3 accounts) | `kaggle/push.sh`, `kaggle/fanout.sh`, `kaggle/fetch.sh`, `kaggle/kaggle_as.sh` | Run jobs on any account, split work across all three (up to 6 GPU jobs at once) |
+**Without Docker:** `bash setup.sh && make dev`. **Tests:** `.venv/bin/python -m pytest -q`. **Load test:** `make loadtest`.
 
-Details and examples: [docs/TOOLS.md](docs/TOOLS.md); working Kaggle examples in `kaggle/examples/`.
+## Documents
+
+| File | What it is |
+|---|---|
+| [docs/PROBLEM.md](docs/PROBLEM.md) | The brief in our words: data, deliverables, rubric, open questions |
+| [docs/RULES.md](docs/RULES.md) | The brief's rules, our red lines, rubric self-score |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture diagram, data flow, roles, fusion policy, API |
+| [docs/PLAN.md](docs/PLAN.md) | Implementation tasks with tests |
+| [docs/GAMEPLAN.md](docs/GAMEPLAN.md) | Who does what, timeline, checkpoints |
+| [docs/CHECKLIST.md](docs/CHECKLIST.md) | Pre-demo checklist, deliverables, submission check |
+| [docs/DECLARATIONS.md](docs/DECLARATIONS.md) | Every external resource we use |
+| [docs/LOG.md](docs/LOG.md) | Decisions, checkpoints, validation and load-test runs |
+| `docs/DATA_NOTE.md`, `docs/RESPONSIBLE_DESIGN.md`, `docs/VALIDATION.md`, `docs/LOADTEST.md`, `docs/DEMO_SCRIPT.md` | Judged deliverables (written during the day) |
+| [docs/problem_statement.pdf](docs/problem_statement.pdf) | The organisers' brief |
 
 ## Layout
 
 ```
-docs/        plans, fill-in sheets, log            toolkit/   tested helper code (baselines, scoring, Claude)
-scripts/     the day's own code goes here           prompts/   prompt templates for Claude
-app/         Streamlit demo                         kaggle/    GPU job template + push/upload scripts
-notebooks/   exploration                            tests/     smoke tests for the toolkit
-data/ artifacts/ submissions/   git-ignored (competition data is never committed)
+nrw/                 backend package (FastAPI + intelligence)
+  ingest/            schema validation, loaders, scenario replay A-E
+  roles/             temporal.py, hydraulic.py, reports.py, impact.py  (the 4 intelligence roles)
+  fusion.py          policy layer: weights, conflict rules R1-R8, confidence, fallback ranker
+  cases.py           human-owned case workflow + audit
+  explain.py         evidence card, Bangla alert, guarded LLM wording
+  observability.py   redacted JSON event log, Prometheus metrics
+  api.py, cli.py     HTTP API and command line
+ui/                  Streamlit operator app (talks to the API only)
+deploy/              Dockerfile, prometheus.yml
+loadtest/            Locust file + results
+tests/               pytest: ingest, roles, fusion, cases, scenarios A-E, API
+data/Data_Pack/      organisers' pack, unchanged (synthetic)
+data/generated/      our labelled extended history (synthetic, seed 42)
+data/runtime/        SQLite DB and event log (git-ignored, re-created on start)
+docs/                plans, judged documents, log
 ```
+
+## Responsible design in one paragraph
+
+The platform **suggests and never acts**. It does not dispatch crews, change bills, control valves or make theft or fraud claims. Its wording is "suspected loss", "needs verification", "unusual pattern". Stale, offline or conflicting data lowers confidence and asks for human review. LLM text may only restate stored evidence and is checked number by number. Details: `docs/RESPONSIBLE_DESIGN.md`.

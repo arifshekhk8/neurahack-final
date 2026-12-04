@@ -1,0 +1,5 @@
+# Local development, tests and load test (not needed inside the images)
+-r requirements.txt
+pytest
+httpx
+locust
