@@ -1,1 +1,33 @@
-"""Streamlit operator app: Queue, Case, Map, Scenarios & ingest, Health pages. Talks to the API only (Task 14)."""
+"""Streamlit entry point for the operator console."""
+
+import streamlit as st
+
+from ui import console, queue_page, scenarios_page
+
+
+st.set_page_config(page_title="Water Loss Command", page_icon="💧", layout="wide")
+st.markdown(console.STYLES, unsafe_allow_html=True)
+
+with st.sidebar:
+    st.title("Water Loss Command")
+    actor = st.text_input("Actor name", placeholder="coordinator: Meherab").strip()
+    page = st.radio("Navigation", ["Queue"],
+                    key="page", label_visibility="collapsed")
+    st.button("Refresh", width="stretch")
+
+st.title({"Queue": "Investigation queue": "Case investigation": "Investigation map"}.get(page, page))
+api = console.Api()
+queue = None
+try:
+    queue = console.load_queue(api)
+except console.ApiError as error:
+    st.error(str(error))
+    if page != "Health":
+        st.stop()
+
+if queue:
+    console.show_status(queue)
+if page == "Queue":
+    queue_page.show(queue)
+elif api.mock:
+    st.info("Start the live API to use this page.")
