@@ -39,7 +39,9 @@ Write a line after every milestone, validation run and decision. The README, doc
 
 | # | Time | Users | p50 / p95 / p99 (ms) | RPS | Errors | Notes |
 |---|---|---|---|---|---|---|
-| L1 | | | | | | |
+| L1 | 11:19 | 10 | 3 / 24 / 54 | 10.2 | 0% | compose stack, main 8e7a437 + meherab; 2 of 4 roles merged |
+| L2 | 11:20 | 25 | 3 / 29 / 83 | 25.5 | 0% | target p95 < 300 ms met |
+| L3 | 11:21 | 50 | 5 / 78 / 170 | 50.5 | 0% | /api/dma p99 380 ms (DB reads), queue p99 110 ms |
 
 ## API spending
 
