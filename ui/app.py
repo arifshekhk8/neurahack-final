@@ -65,9 +65,11 @@ CSS = """
   font-family: 'Atkinson Hyperlegible', system-ui, sans-serif !important; }
 .stApp [data-testid="stIconMaterial"] { font-family: 'Material Symbols Rounded' !important; }
 .stApp [data-testid="stAppDeployButton"], .stApp [data-testid="stMainMenu"] { display: none; }
-.block-container { padding: 2.85rem 2.5rem 3rem 2.5rem; max-width: 1640px; }
-.stApp header[data-testid="stHeader"] { background: var(--navy) !important; }
-.appbar { background: var(--navy); color: #fff; margin: 0 -2.5rem 1.1rem -2.5rem; padding: 0.95rem 2.5rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; }
+.block-container { padding: 0 2.5rem 3rem 2.5rem; max-width: 1640px; }
+.stApp header[data-testid="stHeader"] { display: none !important; }
+.stApp [data-testid="stMain"], .stApp [data-testid="stMainBlockContainer"] { padding-top: 0 !important; margin-top: 0 !important; }
+.stApp [data-testid="stDecoration"] { display: none !important; }
+.appbar { background: var(--navy); color: #fff; margin: -1.25rem -2.5rem 1.1rem -2.5rem; padding: 0.95rem 2.5rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; }
 .appbar .brand { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; color: #fff; }
 .appbar .brand span { font-weight: 400; color: #B8C7DA; margin-left: 0.6rem; font-size: 1rem; }
 .appbar .st { font-size: 1rem; color: #E2E8F0; }
@@ -99,7 +101,7 @@ CSS = """
 .aname { font-size: 1.2rem; font-weight: 700; }
 .aname span { font-weight: 400; color: var(--soft); }
 .headline { font-size: 1.12rem; margin: 0.2rem 0 0.35rem 0; color: var(--ink); }
-.next { font-size: 0.98rem; color: var(--soft); margin-top: 0.3rem; }
+.next { font-size: 0.98rem; color: var(--soft); margin: 0.3rem 0 0.35rem 0; }
 .chip { display: inline-block; padding: 0.12rem 0.65rem; border-radius: 999px; font-size: 0.88rem; font-weight: 700; margin-right: 0.35rem; border: 1px solid; }
 .chip.high { border-color: #93C5FD; background: #DBEAFE; color: #1E3A8A; }
 .chip.medium { border-color: #FCD34D; background: #FEF3C7; color: #78350F; }
