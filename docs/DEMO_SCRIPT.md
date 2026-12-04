@@ -1,51 +1,64 @@
-# Demo script
+# Demo script (live, about 5 minutes; the judge picks B or C)
 
-Start: `docker compose up --build` (or `make up`). Open the UI at http://localhost:8501, the API at http://localhost:8000/health and Prometheus at http://localhost:9090. Before each run press **Reset** (Scenarios page) or `make reset`.
+**Setup (before the judges arrive):** `docker compose up -d` → open **http://localhost:8501** → top tab **Scenarios** → **Reset to the baseline** → type your name in the sidebar (open it with **»** at the top left if it is closed). Keep a terminal open in the repo folder for the database outage. Browser zoom 110–125%.
 
-Say at the start: "The system ranks where to look first and says how sure it is. It never dispatches or changes anything; a coordinator decides."
+Opening line: *"The system ranks where tonight's only free crew should look first, shows the evidence and says how sure it is. It never dispatches or changes anything; a coordinator decides."*
 
-## Baseline (30 s)
+## 1. Baseline (40 s), tab **Queue**
 
-1. **Queue page.** Top 2 are **DMA-MDP-007** and **DMA-GUL-014** (suspected physical loss). Point at the factor bars: temporal, hydraulic, reports, impact.
-2. Open **GUL-014**. Read the card: night flow 21.5 vs about 18.2 kL/h baseline (+17–18%), apparent loss 42–72 kL/day, WO-8831 open, clinic about 150 m away. Show the Bangla alert.
-3. Crew plan: **CREW-N1** has 2 slots, suggested for MDP-007 and GUL-014, "awaiting human assignment".
+- Clock: **16:30 UTC (22:30 local), 1 Dec 2025**.
+- **#1 DMA-GUL-014**, priority **66.6**, confidence **high 0.84**: night-flow drift, suspected physical loss, pressure drop, old work order (WO-8831 open 13 days), report cluster. Points under the bar: night flow 29.4, pressure 12.4, reports 8.0, impact 16.9. *"Four roles agree, and you can see each one's share."*
+- **#2 DMA-MDP-007**, priority **42.5**, confidence **high 0.85**: the largest loss (night flow 23.4 vs about 14.9 kL/h). The heat surge on 29 Nov is *not* called a leak.
+- **Tonight's crews**: CREW-N1 has **two slots**, suggested for GUL-014 and MDP-007, "awaiting human assignment". CREW-N2 is busy and the day crews are off shift.
+- *"Solid bars mean the system is confident. Watch what happens when it is not."*
 
-## Scenario B: duplicate report flood (1 min)
+## 2. Scenario B: report flood (60 s)
 
-1. Scenarios page → **Replay B** (`make replay S=B`). Clock moves to 2025-12-01 18:00Z.
-2. Queue: **DHN-003** gets 10 new reports, but they collapse to **2–5 unique complaints**.
-3. Open DHN-003: rule **R1_reports_without_hydraulic** fired, band **low**, **REVIEW REQUIRED**, next step starts with **"Verify first"** (call back reporters, check the pressure logger).
-4. Say: "Meters and pressure are flat, so many posts are not enough. We ask for verification instead of sending the only night crew."
-5. Crew plan: DHN-003 gets **no** CREW-N1 slot; the top 2 stay MDP-007 and GUL-014.
+**Scenarios → Replay B** (clock moves to **18:00 UTC, 00:00 local**). Back to **Queue**:
 
-## Scenario C: stale and offline pressure feeds (1 min)
+- **#3 DMA-DHN-003**: priority **7.9**, confidence **low 0.45** with a hatched bar, **Needs review**, patterns *report cluster, viral repetition*.
+- **Next:** "Verify first: call back reporters and check the pressure logger before sending a crew". **Crew:** none tonight. GUL and MDP keep the two crew slots.
+- Open the case (**Case** tab, DHN-003). The evidence card says **"10 reports in 18 min → 3 unique complaints; 8 of 10 from social media"**. Under **Where signals disagree**: the reports say "no water", but night flow is **12.4 vs 12.36 kL/h** and the live pressure feed is normal. Rule **R1** applied.
+- Scroll to **Citizen reports**: languages are corrected (Banglish labelled `en` shows `en -> banglish`), and copies point to the same complaint.
+- *"Ten posts are one complaint. We don't let a viral post take the only night crew."*
 
-1. **Replay C** (`make replay S=C`). A **degraded** banner appears (`global_ingest_status=degraded`).
-2. Open GUL-014: confidence **≤ 0.60**, caveat "pressure feed **stale since 14:32** UTC (20:32 local)", `frozen_since=2025-12-01T14:32:00Z`. Its last values are kept (night flow 21.5) and flagged `stale`, `estimated`.
-3. Open MDP-007: confidence **≤ 0.45**, caveat "**offline since 10:05**". Both are REVIEW REQUIRED.
-4. DHN-003 (live feed) is unchanged.
-5. Say: "We keep the last good reading, show its age, and lower our confidence. We never show high confidence on old data."
+## 3. Scenario C: stale and offline pressure (60 s)
 
-## B + C together (tie-break, 1 min)
+**Scenarios → Reset to the baseline → Replay C**. An amber **Ingest degraded** banner appears.
 
-**Reset → Replay B → Replay C.** Expected: DHN-003 is still verification-first with no crew slot (B), and GUL/MDP carry the stale/offline caps and caveats (C). The queue top 2 stay MDP-007 and GUL-014, both REVIEW REQUIRED.
+- **Queue:** GUL-014 confidence **medium 0.60** (hatched) and MDP-007 **low 0.45** (sparser hatch), both **Needs review**. DHN-003 is unaffected because its feed is live: degraded mode applies per DMA, not to everything.
+- **Case → GUL-014:** the **What we don't know** box says "Pressure feed SNS-GUL-14A stale since **14:32 UTC (20:32 local)**, 3 h 28 min before the replay clock; hydraulic view frozen at 14:32". **Latest measurements** opens by itself: night flow **21.5**, observed **00:00 UTC**, flags **estimated, stale**, flags set at 18:00.
+- **Case → MDP-007:** feed **offline since 10:05 UTC (16:05 local)**. Next step "Human review first: confirm the data feeds"; no crew suggested.
+- *"We keep the last good reading, show its age, and never show high confidence on old data."*
 
-## Resilience moment: database outage (45 s)
+## 4. B + C together (tie-break, 30 s)
 
-1. In a terminal: `docker compose stop db`.
-2. Refresh the UI: the queue still loads with a **"snapshot from HH:MM"** read-only banner. `/health` shows `db: down`. A case action returns 503 (no silent writes).
-3. `docker compose start db`. Within a few seconds `/health` shows `db: ok` and the banner goes away. (Measured: about 1 s after the DB is healthy.)
-4. Backup if Docker is slow: Health page → fault switch "db down".
+**Scenarios → Reset, then replay B and C together.** Both behaviours appear in one queue: GUL 0.60 (stale), MDP 0.45 (offline), DHN 0.45 verify-first with no crew.
 
-## Case workflow (45 s)
+## 5. Case workflow (45 s), tab **Case**, GUL-014
 
-Open GUL-014 → **Assign** (name a coordinator) → **Acknowledge** → **Resolve** or **Escalate**. Show the audit history and **Export audit (CSV)**. Optional: Replay **E**: WO-8831 closes, owner is kept, the audit records it and GUL drops in the queue.
+**Assign** (owner `crew_lead_night`, crew `CREW-N1`) → **Acknowledge** → **Start work** → **Mark resolved** (or **Escalate**). The audit table grows with each step, showing your name and the replay time. **Download the full audit (CSV)**. If someone else changed the case first, the console refuses with a clear message instead of overwriting.
 
-## Observability (20 s)
+Optional: **Replay E**. WO-8831 closes (`leak_repaired`), the owner is kept, the case is closed in the audit by `system:wo_update WO-8831`, and GUL drops to **#2, priority 9.9**, "Monitor for 48 h".
 
-Prometheus → graph `sum by (path) (rate(nrw_http_requests_total[30s]))`; show `nrw_fusion_runs_total`, `nrw_role_up`, `nrw_db_up`. Load-test numbers are in `docs/LOADTEST.md`.
+## 6. Resilience (45 s)
 
-## If asked
+- **Real database outage:** terminal `docker compose stop db` → reload the console. A red **Database unreachable** banner appears, the queue still shows (last snapshot), replay, reset and upload are disabled, and case actions are paused. Then `docker compose start db`: it recovers by itself in about 1 s.
+- **Health** tab switches: **Citizen-reports role off** → every item shows "gap: reports role unavailable" and confidence drops; **Fusion service off** → red **Fallback ranking** banner, every item needs review. Switch them back on.
 
-- "Can it prove theft?" No. It flags suspected loss and asks for verification. Connection review is a category, not a finding.
-- "What if the AI makes up a number?" The number guard drops the text and shows the template.
+## 7. Evidence for judges (20 s)
+
+- **Health** tab links: `/health`, `/metrics`, the Prometheus graph `sum by (path) (rate(nrw_http_requests_total[1m]))`, `nrw_fusion_runs_total`, `nrw_role_up`, `nrw_db_up`.
+- `docs/LOADTEST.md`: 0% errors at 10, 25 and 50 users. `docs/VALIDATION.md`: leak precision 1.00, recall 0.97; billing artifacts and heat days never called leaks.
+
+## Other scenarios (if asked)
+
+- **A:** JTR-002 "billing artifact, not a leak: consumption 612 vs usual 443 while inflow stayed flat (462 vs 457); apparent loss −150". Next step: meter/billing review. Confidence medium 0.66, needs review.
+- **D:** MDP-007 "two causes at once: the suspected leak continues (night flow +63%, apparent loss ~167 kL/day) and heat demand adds on top". Rule R4.
+
+## Likely questions
+
+- *Can it prove theft?* No. It flags suspected loss and asks for verification; "connection review" is a category, not a finding.
+- *What if the AI invents a number?* The number guard drops the reply and shows the template card.
+- *Why is GUL above MDP when MDP loses more water?* Four independent roles agree on GUL, it has a clinic and a school within 250 m, and its work order is 13 days old; MDP's evidence rests mostly on one role. Both get a crew slot tonight.
+- *What happens if the leak is never fixed?* Days already judged as suspected loss are kept out of the baseline, so a long leak stays visible (validation run 1 found and fixed this).
