@@ -327,10 +327,31 @@ show_flash()
 
 
 # ---------------------------------------------------------------- page: priorities
+ACTED_ON = ("assigned", "acknowledged", "in_progress", "resolved", "closed")
+
+
+def human_checked() -> set[str]:
+    """Areas whose current case a person has already looked at: its manual review is resolved or rejected, or the case
+    moved past 'new'. The data may still be uncertain (review_required stays on), but the human check is done."""
+    if queue.get("read_only"):
+        return set()
+    try:
+        cases = api_get("/api/cases")
+        reviews = {r["case_id"]: r["status"] for r in api_get("/api/manual-reviews")}
+    except (ApiError, requests.RequestException):
+        return set()
+    current: dict[str, dict] = {}
+    for c in cases:   # the open case wins over older closed ones
+        if c["dma_id"] not in current or current[c["dma_id"]]["status"] == "closed":
+            current[c["dma_id"]] = c
+    return {d for d, c in current.items() if c["status"] in ACTED_ON or reviews.get(c["case_id"]) in ("resolved", "rejected")}
+
+
 def page_queue() -> None:
     st.markdown("## Where should tonight's crew go first?")
     slots = [l for l in queue.get("crew_plan", []) if "->" in l]
-    review = [i for i in items if i["review_required"]]
+    checked = human_checked()
+    review = [i for i in items if i["review_required"] and i["dma_id"] not in checked]
     cols = st.columns(3)
     for n in range(2):
         with cols[n]:
@@ -375,7 +396,10 @@ def page_queue() -> None:
             band = it["confidence_band"]
             plan = it.get("crew_plan") or ""
             handled = plan.startswith("Handled")
-            tag = " <span class='tag'>Needs a human check</span>" if it["review_required"] and not handled else ""
+            tag = ""
+            if it["review_required"] and not handled:
+                tag = (" <span class='tag done'>Human check done</span>" if it["dma_id"] in checked
+                       else " <span class='tag'>Needs a human check</span>")
             if handled:
                 tag += " <span class='tag done'>Handled</span>"
                 rest = plan.replace("Handled: ", "")
@@ -402,7 +426,8 @@ def page_queue() -> None:
         st.markdown("- The list is ranked by **priority** (0 to 100). It combines four checks: night flow, pressure "
                     "and repair jobs, citizen reports, and impact (schools, clinics, hospitals, people).\n"
                     "- **Confidence** says how sure the system is. Old sensor data or checks that disagree lower it.\n"
-                    "- **Needs a human check** means a person should look before acting.\n"
+                    "- **Needs a human check** means a person should look before acting. Once the control room has "
+                    "reviewed it (or a crew has taken the case), it shows **Human check done**.\n"
                     "- The system only **suggests**. Nothing is sent or changed until a person acts on the Case page.")
 
 
@@ -515,7 +540,10 @@ def page_case() -> None:
         return
     it = d["item"]
     band = it["confidence_band"]
-    tag = " <span class='tag'>Needs a human check</span>" if it["review_required"] else ""
+    tag = ""
+    if it["review_required"]:
+        tag = (" <span class='tag done'>Human check done</span>" if dma in human_checked()
+               else " <span class='tag'>Needs a human check</span>")
     st.markdown(f"## #{it['rank']} {esc(it['dma_id'])} {esc(it['dma_name'])}", unsafe_allow_html=True)
     st.markdown(f"<span class='chip {band}'>{band} confidence ({it['confidence']:.2f})</span>{tag} "
                 f"&nbsp; priority {it['priority']:.0f} of 100", unsafe_allow_html=True)

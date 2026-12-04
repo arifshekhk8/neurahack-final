@@ -207,3 +207,25 @@ def test_front_page_marks_handled_and_confirmed_areas(monkeypatch, api_url):
     assert any(b.label == "Explain this area in plain words" for b in case_at.button)
     assert any("Closed by coordinator-1" in element.value and "Leak found and repaired" in element.value
                for element in case_at.success)
+
+
+def test_human_check_box_clears_once_a_person_has_reviewed(monkeypatch, api_url):
+    """Bug from the demo: after the control room resolved DHN-003's review (and a crew finished the job), the front
+    page still said 'Needs a human check: 1 area'. The data stays uncertain, but the human check has been done."""
+    requests.post(api_url + "/api/scenarios/B/replay").raise_for_status()
+    before = text_of(run_app(monkeypatch, api_url))
+    assert "1 area(s)" in before and "Needs a human check</span>" in before
+
+    review, = requests.get(api_url + "/api/manual-reviews").json()
+    for action in ("accept", "start", "resolve"):
+        review = requests.post(f"{api_url}/api/cases/{review['case_id']}/manual-review",
+                               json={"action": action, "actor": "control-room-1", "note": "Called back reporters",
+                                     "expected_revision": review["revision"]}).json()
+    txt = text_of(run_app(monkeypatch, api_url))
+    assert "None right now" in txt and "1 area(s)" not in txt
+    assert "Needs a human check</span>" not in txt        # no row tag either
+    assert "Human check done" in txt
+    case_at = run_app(monkeypatch, api_url, "Case")
+    case_at.session_state["dma"] = "DMA-DHN-003"
+    case_txt = text_of(case_at.run())
+    assert "Human check done" in case_txt and "Needs a human check</span>" not in case_txt
