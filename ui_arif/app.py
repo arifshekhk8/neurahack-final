@@ -21,7 +21,8 @@ PUBLIC_API = os.environ.get("PUBLIC_API_URL", "http://localhost:8000").rstrip("/
 PROMETHEUS = os.environ.get("PROMETHEUS_URL", "http://localhost:9090").rstrip("/")
 PAGES = ["Queue", "Case", "Map", "Scenarios", "Health"]
 ROLE_NAMES = {"temporal": "Night flow and loss", "hydraulic": "Pressure and work orders", "reports": "Citizen reports",
-              "impact": "Impact (sites, people, SLA)", "impact_uplift": "Impact uplift"}
+              "impact": "Impact (sites, people, SLA)", "impact_uplift": "Impact (sites, people, SLA)",
+              "fallback_rules": "Fallback rules"}
 ROLE_COLORS = {"temporal": "#1B6CA8", "hydraulic": "#2A7F75", "reports": "#C98A0B", "impact_uplift": "#6B7F92",
                "fallback_rules": "#B3261E"}
 PATTERNS = {"physical_loss_suspected": "suspected physical loss", "night_flow_drift": "night-flow drift",
@@ -44,8 +45,17 @@ CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;600&family=Hind+Siliguri:wght@400;600&display=swap');
 :root { --paper:#EEF3F6; --ink:#13293D; --wasa:#1B6CA8; --amber:#C98A0B; --crimson:#B3261E; --teal:#2A7F75; --line:#C9D6DF; }
 .stApp { background: var(--paper); color: var(--ink); }
-html, body, .stApp, .stMarkdown, button, input, textarea, label, .stSelectbox, .stRadio {
-  font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; }
+.stApp, .stApp p, .stApp li, .stApp label, .stApp input, .stApp textarea, .stApp button,
+.stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp [data-testid="stMarkdownContainer"],
+.stApp [data-testid="stMetric"] *, .stApp [data-testid="stSidebar"] p, .stApp [data-testid="stCaptionContainer"] {
+  font-family: 'Atkinson Hyperlegible', system-ui, sans-serif !important; }
+.stApp [data-testid="stIconMaterial"] { font-family: 'Material Symbols Rounded' !important; }
+.stApp [data-testid="stMetricValue"] { color: var(--ink) !important; font-size: 2rem; }
+.stApp [data-testid="stMetricLabel"] p { color: #3D5568 !important; font-size: 0.95rem; }
+.stApp [data-testid="stSidebar"] { background: #DCE6EC; }
+.stApp [data-testid="stSidebar"] * { color: var(--ink); }
+.stApp header[data-testid="stHeader"] { background: var(--paper); }
+.stApp [data-testid="stToolbar"] { display: none; }
 h1, h2, h3 { font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; color: var(--ink); letter-spacing: -0.01em; }
 .clock { font-size: 1.05rem; color: var(--ink); margin: -0.4rem 0 0.6rem 0; }
 .clock b { font-size: 1.35rem; }
@@ -210,7 +220,8 @@ def page_queue() -> None:
         for it in items:
             band = it["confidence_band"]
             review_tag = "<span class='tag-review'>Needs review</span>" if it["review_required"] else ""
-            crew = f"<div class='qmeta'>Crew: {esc(it['crew_plan'])}</div>" if it.get("crew_plan") else ""
+            crew_txt = (it.get("crew_plan") or "").split(" - suggested")[0].split(":")[0]
+            crew = f"<div class='qmeta'>Crew suggestion: {esc(crew_txt)}</div>" if crew_txt else ""
             rows.append(
                 f"<div class='qrow'><div class='qrank'>{it['rank']}</div><div>"
                 f"<div class='qname'>{esc(it['dma_id'])} <span>{esc(it['dma_name'])}</span></div>"
@@ -241,17 +252,19 @@ def page_queue() -> None:
             st.caption(l)
         st.caption("Suggestions only. A coordinator assigns crews on the case page.")
         st.markdown("#### What drives each rank")
+        shown = [i for i in items[:6] if sum(i["factors"].values()) >= 0.5]
+        order = [f"#{i['rank']} {i['dma_id']}" for i in shown]
         fac = [{"dma": f"#{i['rank']} {i['dma_id']}", "factor": ROLE_NAMES.get(k, k), "key": k, "points": v}
-               for i in items[:6] for k, v in i["factors"].items() if v > 0]
+               for i in shown for k, v in i["factors"].items() if v > 0]
         if fac:
             df = pd.DataFrame(fac)
             chart = alt.Chart(df).mark_bar().encode(
-                y=alt.Y("dma:N", sort=[f"#{i['rank']} {i['dma_id']}" for i in items], title=None),
+                y=alt.Y("dma:N", sort=order, title=None),
                 x=alt.X("points:Q", title="priority points", scale=alt.Scale(domain=[0, 100])),
-                color=alt.Color("factor:N", title=None, legend=alt.Legend(orient="bottom", columns=2),
-                                scale=alt.Scale(domain=[ROLE_NAMES.get(k, k) for k in ROLE_COLORS],
-                                                range=list(ROLE_COLORS.values()))),
-                tooltip=["dma", "factor", alt.Tooltip("points:Q", format=".1f")]).properties(height=230)
+                color=alt.Color("factor:N", title=None, legend=alt.Legend(orient="bottom", columns=1, labelLimit=260),
+                                scale=alt.Scale(domain=[ROLE_NAMES.get(k, k) for k in ROLE_COLORS if k in set(df.key)],
+                                                range=[c for k, c in ROLE_COLORS.items() if k in set(df.key)])),
+                tooltip=["dma", "factor", alt.Tooltip("points:Q", format=".1f")]).properties(height=alt.Step(30))
             st.altair_chart(chart, use_container_width=True)
 
 
