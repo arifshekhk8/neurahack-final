@@ -485,6 +485,21 @@ def page_case() -> None:
         if unsure:
             st.markdown("<div class='sum amber'><h4>What we're not sure about</h4><ul>" +
                         "".join(f"<li>{u}</li>" for u in unsure) + "</ul></div>", unsafe_allow_html=True)
+        if st.button("Explain this area in plain words with AI (Claude)", key="llm"):
+            with st.spinner("Asking Claude; it may only use the numbers shown on this page..."):
+                try:
+                    s = api_get(f"/api/dma/{dma}", llm=1)
+                except ApiError as e:
+                    s = {"llm_source": None}
+                    st.error(f"Summary failed: {e.detail}")
+            if s.get("llm_source") == "llm":
+                with st.container(border=True):
+                    st.markdown(s["llm_text"].replace("**", ""))
+                st.caption("AI wording by Claude from the evidence fields above (cited in [brackets]). Every number "
+                           "was checked against the stored data; the decision stays with a person.")
+            elif s.get("llm_source") == "template":
+                st.info("AI wording is unavailable right now (no key, switched off, or it failed our number check), "
+                        "so only the summary above is shown.")
     with right:
         _action_box(dma, bool(d.get("read_only")))
 
@@ -504,17 +519,6 @@ def page_case() -> None:
             st.caption("Decision rules applied: " + ", ".join(it["rules_fired"]))
         with st.expander("Full evidence card (as in the brief)"):
             st.markdown(f"<div class='card'>{esc(d.get('card_en') or 'Card unavailable')}</div>", unsafe_allow_html=True)
-        if st.button("Write a plain-language summary with AI", key="llm"):
-            try:
-                s = api_get(f"/api/dma/{dma}", llm=1)
-                if s.get("llm_source") == "llm":
-                    st.markdown(f"<div class='box'>{esc(s['llm_text'])}</div>", unsafe_allow_html=True)
-                    st.caption("AI wording from the evidence fields; every number was checked against them.")
-                else:
-                    st.info("AI wording is unavailable (no key, switched off, or it failed the number check), so "
-                            "the template card stands.")
-            except ApiError as e:
-                st.error(f"Summary failed: {e.detail}")
     with tabs[1]:
         st.markdown("**Bangla**")
         st.markdown(f"<div class='bangla'>{esc(d.get('alert_bn') or 'Alert unavailable')}</div>", unsafe_allow_html=True)
