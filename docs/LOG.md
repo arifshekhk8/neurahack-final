@@ -20,8 +20,8 @@ Write a line after every milestone, validation run and decision. The README, doc
 
 | Time | Checkpoint | State | Tag |
 |---|---|---|---|
-| | CP1: thin slice in Docker | | |
-| | CP2: B and C replay + case flow | | |
+| 11:28 | CP1: thin slice in Docker | ✅ Early (target 12:15). `docker compose up --build` on Arif's Mac: api, ui, Postgres, Prometheus up; `/health` ok with all 4 roles; queue identical on Postgres and SQLite (GUL 66.6, MDP 42.5); Scenario C → GUL 0.60 frozen 14:32, MDP 0.45 frozen 10:05; **live DB outage**: `docker compose stop db` → queue read-only, health degraded, case action 503; `start db` → recovered in 1 s, writes 200. Backend Tasks 1–11 done; Meherab's Tasks 12, 13, 15 reviewed and merged; 102 tests pass | — |
+| 11:28 | CP2 (backend part): B and C replay + case flow via API | ✅ API side done (acceptance tests for A–E, case assign → close with audit). UI part pending (Saikat) | — |
 | | CP3: checklist §1 showable | | |
 | | Freeze 15:30 | | |
 | | Submitted | | |
