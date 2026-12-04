@@ -20,6 +20,8 @@ import pydeck as pdk
 import requests
 import streamlit as st
 
+from role_dashboards import RoleDashboards
+
 API = os.environ.get("API_URL", "http://localhost:8000").rstrip("/")
 PUBLIC_API = os.environ.get("PUBLIC_API_URL", "http://localhost:8000").rstrip("/")
 PROMETHEUS = os.environ.get("PROMETHEUS_URL", "http://localhost:9090").rstrip("/")
@@ -291,8 +293,6 @@ def bar_html(it: dict) -> str:
 
 
 # ---------------------------------------------------------------- shared chrome
-st.session_state.setdefault("page", "Queue")
-
 try:
     queue = api_get("/api/queue")
 except (requests.RequestException, ApiError) as e:
@@ -308,7 +308,11 @@ state_txt = "All systems normal" if ok else ("Running in safe mode" if dot == "b
 st.markdown(f"<div class='appbar'><div class='brand'>💧 Leak priority console<span>Water loss command centre</span></div>"
             f"<div class='st'><span class='pill {dot}'>{state_txt}</span>Time in the data: <b>{esc(when(queue['as_of']))}</b>"
             f"</div></div>", unsafe_allow_html=True)
-st.radio("Page", list(PAGES), key="page", horizontal=True, format_func=PAGES.get, label_visibility="collapsed")
+dashboard_role = st.radio("View as", ["Operator", "Control Room", "Crew", "NRW Analyst"],
+                          key="dashboard_role", horizontal=True)
+if dashboard_role == "Operator":
+    st.session_state.setdefault("page", "Queue")
+    st.radio("Page", list(PAGES), key="page", horizontal=True, format_func=PAGES.get, label_visibility="collapsed")
 if queue.get("read_only"):
     st.markdown("<div class='banner crimson'><b>Database unreachable.</b> You are seeing the last saved list. "
                 "Actions, uploads and replays are paused; the screen recovers by itself when the database is back."
@@ -378,6 +382,8 @@ def page_queue() -> None:
                 nxt = esc(rest[:1].upper() + rest[1:]) + "."
             elif plan.startswith("Assigned to"):
                 nxt = f"Case in progress: {esc(plan)}."
+            elif plan.startswith(("Returned by", "Escalated", "Resolved")):
+                nxt = f"{esc(plan)}."
             else:
                 nxt = f"Next step: {esc(it['next_step'])}"
             c2.markdown(f"<div class='aname'>{esc(it['dma_id'])} <span>{esc(it['dma_name'])}</span></div>"
@@ -420,6 +426,10 @@ def _remember_actor() -> None:
     st.session_state["_actor"] = st.session_state.get("actor", "")
 
 
+def _closure_event(case: dict) -> dict:
+    return next((entry for entry in reversed(case["audit"]) if entry["action"] == "close"), {})
+
+
 def _action_box(dma: str, read_only: bool) -> None:
     st.markdown("#### Take action")
     try:
@@ -438,17 +448,23 @@ def _action_box(dma: str, read_only: bool) -> None:
     except ApiError:
         older = []
     for c in older[-1:]:
-        last = c["audit"][-1] if c["audit"] else {}
+        last = _closure_event(c)
         st.caption(f"Previous case {c['case_id']} was closed by {last.get('actor', '?')} at {when(last.get('ts'))}. "
                    f"{last.get('note') or ''}")
     st.markdown(f"Case **{esc(case['case_id'])}**. Owner: **{esc(case['owner'] or 'nobody yet')}**. "
                 f"Crew: **{esc(case['crew_id'] or 'none')}**.")
+    if case["review_required"]:
+        st.caption("The Control Room view tracks this case's manual review.")
+    if case["status"] == "escalated":
+        handoff = next((a for a in reversed(case["audit"]) if a["action"] in ("reject", "escalate")), None)
+        if handoff and handoff["action"] == "reject":
+            st.warning("The crew returned this assignment. See History for the reason.")
     actions = NEXT.get(case["status"], [])
     if read_only:
         st.warning("Actions are paused while the database is unreachable.")
         return
     if not actions:
-        last = case["audit"][-1] if case["audit"] else {}
+        last = _closure_event(case)
         st.success(f"Closed by {last.get('actor', '?')} at {when(last.get('ts'))}. {last.get('note') or ''}")
         st.caption("A new case opens only if new readings, arriving after this time, still show a problem.")
         return
@@ -656,7 +672,7 @@ def _history_tab(dma: str) -> None:
 
 
 # ---------------------------------------------------------------- page: map
-def page_map() -> None:
+def page_map(focus_dma: str | None = None) -> None:
     st.markdown("## Map")
     try:
         mp = api_get("/api/map")
@@ -690,8 +706,11 @@ def page_map() -> None:
         reps = pd.DataFrame(mp["reports"]).assign(label=lambda x: "report " + x["report_id"] + " (" + x["channel"] + ")")
         layers.append(pdk.Layer("ScatterplotLayer", reps, get_position=["lon", "lat"], get_radius=45,
                                 get_fill_color=[201, 138, 11, 200], pickable=True))
+    focus = next((dma for dma in mp["dmas"] if dma["dma_id"] == focus_dma), None)
+    view = (pdk.ViewState(latitude=focus["lat"], longitude=focus["lon"], zoom=13.5) if focus else
+            pdk.ViewState(latitude=23.775, longitude=90.395, zoom=11.9))
     st.pydeck_chart(pdk.Deck(layers=layers, map_provider="carto", map_style="light", tooltip={"text": "{label}"},
-                             initial_view_state=pdk.ViewState(latitude=23.775, longitude=90.395, zoom=11.9)),
+                             initial_view_state=view),
                     use_container_width=True)
     st.caption("Point at a circle to see its name. Outlined areas are the two DMAs with official boundaries; small "
                "amber dots are citizen reports with a location.")
@@ -818,5 +837,13 @@ def page_health() -> None:
                 "- Load test: `docs/LOADTEST.md`. Validation: `docs/VALIDATION.md`.")
 
 
-{"Queue": page_queue, "Case": page_case, "Map": page_map, "Scenarios": page_scenarios,
- "Health": page_health}[st.session_state["page"]]()
+if dashboard_role == "Operator":
+    {"Queue": page_queue, "Case": page_case, "Map": page_map, "Scenarios": page_scenarios,
+     "Health": page_health}[st.session_state["page"]]()
+else:
+    dashboards = RoleDashboards(get=api_get, post=api_post, flash=flash, when=when, show_data=_data_tab,
+                                show_map=page_map, audit_url=f"{PUBLIC_API}/api/audit/export?format=csv", crew_ids=CREWS[1:])
+    try:
+        dashboards.show(dashboard_role, queue)
+    except (ApiError, requests.RequestException) as e:
+        st.error(f"Could not complete the dashboard request. {e}")

@@ -74,8 +74,7 @@ def _fmt(ts: pd.Timestamp) -> str:
     return ts.strftime("%Y-%m-%d %H:%M UTC")
 
 
-CASE_STEP = {"assigned": "assigned", "acknowledged": "accepted by the crew", "in_progress": "work started",
-             "escalated": "escalated", "resolved": "resolved, waiting to be closed"}
+CASE_STEP = {"assigned": "assigned", "acknowledged": "accepted by the crew", "in_progress": "work started"}
 
 
 def plan_crews(items: list[QueueItem], state: WorldState, open_case_counts: dict[str, int],
@@ -96,6 +95,12 @@ def plan_crews(items: list[QueueItem], state: WorldState, open_case_counts: dict
         if ci and ci.get("handled"):
             outcome = f" ({ci['outcome']})" if ci.get("outcome") else ""
             plan = f"Handled: case {ci['case_id']} closed{outcome}; waiting for new readings to confirm"
+        elif ci and ci.get("crew_returned"):
+            plan = f"Returned by {ci['crew_id']}; waiting for a coordinator to reassign"
+        elif ci and ci.get("status") == "escalated":
+            plan = f"Escalated: case {ci['case_id']} needs coordinator review"
+        elif ci and ci.get("status") == "resolved":
+            plan = f"Resolved: case {ci['case_id']} is waiting for a coordinator to close it"
         elif ci and ci.get("status") in CASE_STEP and ci.get("crew_id"):
             crew_id = ci["crew_id"]
             assigned_n[crew_id] = assigned_n.get(crew_id, 0) + 1

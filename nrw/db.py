@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 import pandas as pd
-from sqlalchemy import (Column, Float, Integer, MetaData, Table, Text, UniqueConstraint, create_engine, select,
+from sqlalchemy import (Column, Float, ForeignKey, Integer, MetaData, Table, Text, UniqueConstraint, create_engine, select,
                         update)
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
@@ -61,6 +61,9 @@ _t("cases", Column("case_id", T, primary_key=True), Column("dma_id", T), Column(
 _t("case_audit", _id(), Column("case_id", T), Column("ts", T), Column("wall_ts", T), Column("actor", T),
    Column("action", T), Column("from_status", T), Column("to_status", T), Column("note", T),
    Column("policy_version", T), Column("evidence_hash", T))
+_t("case_reviews", Column("case_id", T, ForeignKey("cases.case_id"), primary_key=True),
+   Column("status", T, nullable=False), Column("reviewer", T), Column("requested_at", T, nullable=False),
+   Column("updated_at", T, nullable=False), Column("note", T), Column("revision", Integer, nullable=False))
 _t("ingest_rejections", _id(), Column("ts", T), Column("entity", T), Column("source_file", T),
    Column("row_number", Integer), Column("reason", T), Column("field", T), Column("raw_redacted", T))
 _t("state", Column("id", Integer, primary_key=True), Column("as_of", T), Column("global_ingest_status", T))
