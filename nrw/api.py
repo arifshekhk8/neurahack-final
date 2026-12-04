@@ -11,6 +11,7 @@ import os
 import threading
 import time
 from contextlib import asynccontextmanager
+from typing import Literal
 
 import pandas as pd
 from fastapi import FastAPI, File, HTTPException, UploadFile
@@ -42,6 +43,27 @@ class ActionIn(BaseModel):
     owner: str | None = None
     crew_id: str | None = None
     expected_status: str | None = None
+
+
+class ManualReviewIn(BaseModel):
+    action: Literal["accept", "reject", "start", "resolve"]
+    actor: str
+    expected_revision: int
+    note: str = ""
+
+
+class CrewActionIn(BaseModel):
+    action: Literal["acknowledge", "reject", "start", "resolve"]
+    actor: str
+    crew_id: str
+    expected_status: str
+    note: str = ""
+
+
+class AnalystFindingIn(BaseModel):
+    actor: str
+    finding: str
+    note: str = ""
 
 
 class Service:
@@ -297,12 +319,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except KeyError:
             raise HTTPException(404, f"Unknown case {case_id}")
 
-    @app.post("/api/cases/{case_id}/actions")
-    def case_action(case_id: str, body: ActionIn):
+    def change_case(case_id, operation, **fields):
         svc.require_db()
         try:
-            out = cases.apply_action(svc.engine, case_id, body.action, body.actor, body.note, body.owner, body.crew_id,
-                                     body.expected_status)
+            return operation(svc.engine, case_id, **fields)
         except KeyError:
             raise HTTPException(404, f"Unknown case {case_id}")
         except cases.TransitionError as e:
@@ -311,8 +331,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(400, str(e))
         except DBAPIError:
             raise HTTPException(503, "Database unavailable; the action was not saved.")
+
+    @app.post("/api/cases/{case_id}/actions")
+    def case_action(case_id: str, body: ActionIn):
+        out = change_case(case_id, cases.apply_action, **body.model_dump())
         svc.refresh()
         return out
+
+    @app.get("/api/manual-reviews")
+    def manual_reviews():
+        svc.require_db()
+        return cases.list_manual_reviews(svc.engine)
+
+    @app.post("/api/cases/{case_id}/manual-review")
+    def manual_review(case_id: str, body: ManualReviewIn):
+        return change_case(case_id, cases.apply_manual_review, **body.model_dump())
+
+    @app.post("/api/cases/{case_id}/crew-actions")
+    def crew_action(case_id: str, body: CrewActionIn):
+        fields = body.model_dump(exclude={"crew_id"})
+        out = change_case(case_id, cases.apply_action, **fields, expected_crew_id=body.crew_id)
+        svc.refresh()
+        return out
+
+    @app.post("/api/cases/{case_id}/analyst-findings")
+    def analyst_finding(case_id: str, body: AnalystFindingIn):
+        return change_case(case_id, cases.record_analyst_finding, **body.model_dump())
 
     @app.get("/api/audit/export")
     def audit_export(format: str = "csv"):

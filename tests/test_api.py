@@ -115,6 +115,76 @@ def test_audit_export(client):
     assert client.get("/api/audit/export?format=json").json()[0]["case_id"] == cid
 
 
+def test_manual_review_is_routed_once_and_audited_without_dispatching(client):
+    assert client.get("/api/manual-reviews").json() == []
+    for _ in range(2):
+        assert client.post("/api/scenarios/B/replay").status_code == 200
+    review, = client.get("/api/manual-reviews").json()
+    cid = review["case_id"]
+    assert "DMA-DHN-003" in cid and review["status"] == "pending"
+    path = f"/api/cases/{cid}/manual-review"
+    original = dict(action="accept", actor="control-room-1", expected_revision=review["revision"])
+    accepted = client.post(path, json=original)
+    assert accepted.status_code == 200 and accepted.json()["status"] == "accepted"
+    assert client.post(path, json=original).status_code == 409
+    review = accepted.json()
+    for action, status in (("start", "in_progress"), ("resolve", "resolved")):
+        response = client.post(path, json=dict(action=action, actor="control-room-1", note="Verified with logger",
+                                               expected_revision=review["revision"]))
+        assert response.status_code == 200 and response.json()["status"] == status
+        review = response.json()
+
+    case = client.get(f"/api/cases/{cid}").json()
+    assert case["status"] == "new" and case["crew_id"] is None and case["review_required"]
+    assert [event["action"] for event in case["audit"]] == ["review_accept", "review_start", "review_resolve"]
+
+
+def test_manual_review_reject_records_a_reason(client):
+    assert client.post("/api/scenarios/C/replay").status_code == 200
+    reviews = client.get("/api/manual-reviews").json()
+    assert len(reviews) == 2
+    review = next(item for item in reviews if "DMA-GUL-014" in item["case_id"])
+    path = f"/api/cases/{review['case_id']}/manual-review"
+    body = dict(action="reject", actor="control-room-1", expected_revision=review["revision"])
+    assert client.post(path, json=body).status_code == 400
+    response = client.post(path, json={**body, "note": "Logger needs service before verification"})
+    assert response.status_code == 200 and response.json()["status"] == "rejected"
+    case = client.get(f"/api/cases/{review['case_id']}").json()
+    assert case["review_required"] and case["status"] == "new"
+    assert case["audit"][-1]["note"] == "Logger needs service before verification"
+
+
+def test_crew_can_reject_assignment_and_accept_reassigned_work(client):
+    cid = gul_case(client)["case_id"]
+    path = f"/api/cases/{cid}/crew-actions"
+    assigned = {"action": "assign", "actor": "operator-1", "owner": "crew_lead_night", "crew_id": "CREW-N1"}
+    reject = {"action": "reject", "actor": "crew_lead_night", "crew_id": "CREW-N1", "expected_status": "assigned"}
+    assert client.post(path, json=reject).status_code == 409
+    assert client.post(f"/api/cases/{cid}/actions", json=assigned).status_code == 200
+    assert client.post(path, json={**reject, "crew_id": "CREW-N2", "note": "Wrong team"}).status_code == 409
+    assert client.post(path, json=reject).status_code == 400
+    result = client.post(path, json={**reject, "note": "Equipment unavailable"})
+    assert result.status_code == 200 and result.json()["status"] == "escalated"
+    assert result.json()["audit"][-1]["action"] == "reject"
+    assert client.post(f"/api/cases/{cid}/actions", json=assigned).status_code == 200
+    for action, before, after in (("acknowledge", "assigned", "acknowledged"), ("start", "acknowledged", "in_progress"),
+                                  ("resolve", "in_progress", "resolved")):
+        result = client.post(path, json={**reject, "action": action, "expected_status": before, "note": "Field check"})
+        assert result.status_code == 200 and result.json()["status"] == after
+
+
+def test_analyst_documents_false_positive_in_case_audit(client):
+    cid = gul_case(client)["case_id"]
+    path = f"/api/cases/{cid}/analyst-findings"
+    result = client.post(path, json={"actor": "analyst-1", "finding": "billing_artifact",
+                                     "note": "Checked same-day inflow and billing records"})
+    assert result.status_code == 200 and result.json()["status"] == "new"
+    entry = result.json()["audit"][-1]
+    assert entry["actor"] == "analyst-1" and entry["action"] == "analyst_finding"
+    assert entry["note"].startswith("Outcome: False positive: billing mistake")
+    assert "analyst-1" in client.get("/api/audit/export?format=csv").text
+
+
 def test_replay_and_reset(client):
     assert len(client.get("/api/scenarios").json()) == 5
     r = client.post("/api/scenarios/B/replay")

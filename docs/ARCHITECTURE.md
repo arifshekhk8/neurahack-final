@@ -272,11 +272,17 @@ Humans decide: dispatch tonight or not; excavate or not.
 | `GET /api/map` | DMA centroids + 2 polygons + sites + geolocated reports, with priority and band |
 | `GET /api/cases`, `GET /api/cases/{id}` | cases with audit |
 | `POST /api/cases/{id}/actions` | updated case, or 409 on an illegal transition |
+| `GET /api/manual-reviews` | Control Room tasks and their review status, reviewer and revision |
+| `POST /api/cases/{id}/manual-review` | Accept, reject, start or resolve a review using a named actor and the expected revision |
+| `POST /api/cases/{id}/crew-actions` | Accept, reject, start or resolve an assignment for the selected crew and expected case status |
+| `POST /api/cases/{id}/analyst-findings` | Append a named finding and evidence note to the case audit |
 | `GET /api/audit/export?format=csv\|json` | full audit |
 | `POST /api/ingest/{entity}` | multipart CSV or JSON → `IngestReport` (4xx on unreadable file) |
 | `GET /api/ingest/rejections` | rejection log |
 | `POST /api/scenarios/{A-E}/replay`, `POST /api/reset`, `GET /api/state` | replay clock and status |
 | `POST /api/admin/faults` `{target, down}`, `GET /api/admin/faults` | fault switches for the resilience demo (`temporal`, `hydraulic`, `reports`, `impact`, `fusion`, `llm`, `db`) |
+
+The **View as** switch opens the Operator, Control Room, Crew and NRW Analyst dashboards for the local demo. The Control Room receives a pending task when a case is flagged for manual review. Review decisions have a separate lifecycle and a shared case audit. A reviewer can manually hand off work to a crew after resolving the review. Crew acceptance, progress and resolution update the field case. A rejection with a reason returns the case to the operator for reassignment. Analyst findings record evidence and false positives in the audit for later inspection.
 
 ## 14. Resilience and observability
 

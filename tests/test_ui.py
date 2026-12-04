@@ -94,6 +94,44 @@ def test_assign_case_from_the_console(monkeypatch, api_url):
     assert case["audit"][0]["actor"] == "coordinator-1"
 
 
+def test_role_dashboards_review_receive_crew_work_and_record_analysis(monkeypatch, api_url):
+    requests.post(api_url + "/api/scenarios/B/replay").raise_for_status()
+    at = run_app(monkeypatch, api_url)
+
+    at.radio(key="dashboard_role").set_value("Control Room").run()
+    assert any("DMA-DHN-003" in option for option in at.selectbox(key="review_task").options)
+    for state in ("accepted", "in_progress", "resolved"):
+        next(widget for widget in at.text_input if widget.label == "Your name or role").input("control-room-1")
+        next(button for button in at.button if button.label == "Save review update").click().run()
+        assert not at.exception and not at.error
+        review, = requests.get(api_url + "/api/manual-reviews").json()
+        assert review["status"] == state
+    cid = review["case_id"]
+    assert at.radio(key="review_inbox").value == "Completed"
+    next(widget for widget in at.text_input if widget.label == "Assigning operator").input("control-room-1")
+    next(widget for widget in at.text_input if widget.label == "Who owns it").input("crew_lead_night")
+    next(button for button in at.button if button.label == "Assign to crew").click().run()
+    assert not at.exception and not at.error
+
+    at.radio(key="dashboard_role").set_value("Crew").run()
+    assert at.selectbox(key="crew_dashboard_team").value == "CREW-N1"
+    assert at.selectbox(key="crew_dashboard_case").value == cid
+    next(widget for widget in at.text_input if widget.label == "Your name or role").input("crew_lead_night")
+    next(button for button in at.button if button.label == "Save crew update").click().run()
+    assert not at.exception and not at.error
+    assert requests.get(api_url + f"/api/cases/{cid}").json()["status"] == "acknowledged"
+
+    at.radio(key="dashboard_role").set_value("NRW Analyst").run()
+    at.selectbox(key="analyst_case").set_value(cid).run()
+    next(widget for widget in at.text_input if widget.label == "Your name or role").input("analyst-1")
+    next(widget for widget in at.selectbox if widget.label == "Finding").set_value("duplicate_reports")
+    next(widget for widget in at.text_area if widget.label == "Evidence notes").input("Compared complaint groups with the live feed")
+    next(button for button in at.button if button.label == "Save analyst finding").click().run()
+    assert not at.exception and not at.error
+    case = requests.get(api_url + f"/api/cases/{cid}").json()
+    assert case["status"] == "acknowledged" and case["audit"][-1]["action"] == "analyst_finding"
+
+
 def test_fault_switch_from_health_page(monkeypatch, api_url):
     at = run_app(monkeypatch, api_url, "Health")
     at.toggle(key="fault_reports").set_value(True).run()
