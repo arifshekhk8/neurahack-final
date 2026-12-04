@@ -102,6 +102,9 @@ h1, h2, h3 { font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; color:
 .role.down { border-top-color: var(--crimson); opacity: 0.75; }
 .role.degraded { border-top-color: var(--amber); }
 .small { font-size: 0.88rem; color: #3D5568; }
+.fpoints { margin-top: 0.3rem; line-height: 1.5; }
+.fp { display: inline-block; font-size: 0.8rem; color: #2E4458; margin-right: 0.6rem; white-space: nowrap; }
+.fp i { display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: 0.25rem; vertical-align: baseline; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 """
@@ -225,6 +228,11 @@ def page_queue() -> None:
         for it in items:
             band = it["confidence_band"]
             review_tag = "<span class='tag-review'>Needs review</span>" if it["review_required"] else ""
+            f = it["factors"]
+            pts = "".join(f"<span class='fp'><i style='background:{ROLE_COLORS[k]}'></i>{lab} {f.get(k, 0):.1f}</span>"
+                          for k, lab in (("temporal", "Night flow"), ("hydraulic", "Pressure"), ("reports", "Reports"),
+                                         ("impact_uplift", "Impact")) if k in f) if not it.get("fallback") else \
+                "<span class='fp'><i style='background:#B3261E'></i>Fallback rules only</span>"
             crew_txt = (it.get("crew_plan") or "").split(" - suggested")[0].split(":")[0]
             crew = f"<div class='qmeta'>Crew suggestion: {esc(crew_txt)}</div>" if crew_txt else ""
             rows.append(
@@ -234,7 +242,7 @@ def page_queue() -> None:
                 f"{esc(human_patterns(it['patterns']))}</div>"
                 f"<div class='qstep'><b>Next:</b> {esc(it['next_step'])}</div>{crew}</div>"
                 f"<div><div class='bar'><div class='fill {band}' style='width:{max(it['priority'], 1.5):.1f}%'></div></div>"
-                f"<div class='prio'>priority {it['priority']:.1f}</div></div></div>")
+                f"<div class='prio'>priority {it['priority']:.1f}</div><div class='fpoints'>{pts}</div></div></div>")
         st.markdown("".join(rows), unsafe_allow_html=True)
         c1, c2 = st.columns([3, 1])
         target = c1.selectbox("Open the case for", [i["dma_id"] for i in items],
