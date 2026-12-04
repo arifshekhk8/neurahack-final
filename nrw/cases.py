@@ -35,6 +35,11 @@ class TransitionError(Exception):
     """The action is not allowed from the case's current status (or someone else changed it first)."""
 
 
+def _ts(x: str):
+    import pandas as pd
+    return pd.Timestamp(x)
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -62,7 +67,12 @@ def sync_cases(engine: Engine, items: list[QueueItem]) -> None:
                       "wo_ids": json.dumps(_open_wo_ids(c, it.dma_id))}
             if existing:
                 c.execute(update(cases).where(cases.c.case_id == existing["case_id"]).values(**fields))
-            elif it.priority >= OPEN_PRIORITY or it.review_required:
+                continue
+            last = c.execute(select(cases).where(cases.c.dma_id == it.dma_id).order_by(cases.c.updated_at.desc())
+                             ).mappings().first()
+            if last is not None and last["status"] == "closed" and _ts(as_of) <= _ts(last["updated_at"]):
+                continue  # closed on this same data: reopen only when new readings arrive after the closing time
+            if it.priority >= OPEN_PRIORITY or it.review_required:
                 n = len(c.execute(select(cases.c.case_id).where(cases.c.dma_id == it.dma_id)).all()) + 1
                 c.execute(cases.insert().values(case_id=f"CASE-{it.dma_id}-{n}", dma_id=it.dma_id, status="new",
                                                 owner=None, crew_id=None, opened_at=as_of, updated_at=as_of, **fields))
@@ -165,6 +175,34 @@ def list_cases(engine: Engine) -> list[dict]:
     with engine.connect() as c:
         ids = [r[0] for r in c.execute(select(cases.c.case_id).order_by(cases.c.priority.desc()))]
     return [get_case(engine, i) for i in ids]
+
+
+ACTIVE = {"assigned", "acknowledged", "in_progress", "escalated", "resolved"}
+
+
+def case_overview(engine: Engine) -> dict[str, dict]:
+    """Latest case per DMA for the queue and crew plan: status, owner, crew, outcome, and whether it was closed on
+    the current data ('handled': waiting for new readings)."""
+    cases, _, _ = _tables()
+    as_of = _ts(db.get_as_of(engine))
+    out: dict[str, dict] = {}
+    with engine.connect() as c:
+        rows = c.execute(select(cases).order_by(cases.c.updated_at)).mappings().all()
+        for r in rows:  # later rows overwrite earlier ones, so the newest case per DMA wins (open beats closed below)
+            cur = out.get(r["dma_id"])
+            if cur and cur["status"] != "closed" and r["status"] == "closed":
+                continue
+            note = ""
+            if r["status"] == "closed":
+                last = c.execute(select(db.metadata.tables["case_audit"].c.note).where(
+                    db.metadata.tables["case_audit"].c.case_id == r["case_id"]).order_by(
+                    db.metadata.tables["case_audit"].c.id.desc())).first()
+                note = (last[0] or "") if last else ""
+            outcome = note.split("Outcome:", 1)[1].split(".")[0].strip() if "Outcome:" in note else ""
+            out[r["dma_id"]] = {"case_id": r["case_id"], "status": r["status"], "owner": r["owner"],
+                                "crew_id": r["crew_id"], "updated_at": r["updated_at"], "outcome": outcome,
+                                "handled": r["status"] == "closed" and as_of <= _ts(r["updated_at"])}
+    return out
 
 
 def export_audit(engine: Engine, fmt: str = "csv") -> str:
