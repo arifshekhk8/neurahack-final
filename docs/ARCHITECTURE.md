@@ -291,6 +291,7 @@ Humans decide: dispatch tonight or not; excavate or not.
 - **Event log:** JSON lines to stdout and `data/runtime/events.jsonl`. Types: `ingest_accepted`, `ingest_rejected`, `scenario_replayed`, `fusion_run`, `rule_fired`, `case_transition`, `role_failure`, `fallback_used`, `llm_call`. `redact()` masks phone numbers (`01XXXXXXXXX`, `+880…`) and emails. Report text is never logged in full (first 40 characters after redaction).
 - **Metrics:** `nrw_http_requests_total{path,status}`, `nrw_http_request_seconds` (histogram), `nrw_ingest_rows_total{entity,result}`, `nrw_fusion_runs_total`, `nrw_fusion_seconds`, `nrw_role_up{role}`, `nrw_review_required_items`, `nrw_stale_dmas`, `nrw_case_transitions_total{action}`, `nrw_llm_calls_total{result}`, `nrw_db_up`.
 - **Hygiene:** secrets only from `.env` and never logged; input validated on every endpoint; pydantic models on request bodies.
+- **Known limits (demo scope, stated honestly):** there is no login. Actor names on case actions are self-declared, and the fault switches are open to anyone who can reach the API, so it must run on a trusted network. Uploads have no size limit (the whole file is read into memory). A reset while requests are in flight can return a one-off error. A production deployment would add authentication and roles, upload limits and rate limiting.
 
 ## 15. Load test (`loadtest/locustfile.py`)
 
