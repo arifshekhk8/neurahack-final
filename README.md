@@ -23,6 +23,7 @@ We don't know the problem yet. This repo is set up so that we can start the mome
 | [docs/RULES.md](docs/RULES.md) | Fill-in sheet for the day's rules + our standing red lines + judging self-score |
 | [docs/PLAYBOOKS.md](docs/PLAYBOOKS.md) | What to do first for each kind of problem (prediction, few labels, LLM app, vision, open product) |
 | [docs/TOOLS.md](docs/TOOLS.md) | Command cheat sheet: toolkit, Kaggle, Claude API, Puku, git, demo |
+| [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md) | GPU and token optimisations to choose from once we have analysed the problem |
 | [docs/PRESENTATION.md](docs/PRESENTATION.md) | Slide outline, demo script, Q&A preparation |
 | [docs/LESSONS.md](docs/LESSONS.md) | What the preliminary taught us, turned into rules for today |
 | [docs/LOG.md](docs/LOG.md) | Every experiment, submission and decision, as it happens |
@@ -50,9 +51,11 @@ Then put the API key in `.env` (only on the laptop that runs API calls). Never c
 | Blending | `python -m toolkit.blend --probs a.csv:0.5 b.csv:0.5 ...` | Weighted average of model probabilities |
 | Claude | `python -m toolkit.llm classify ... --limit 20` | Label rows with Claude (cached prompt, JSON answers, cost printout); `batch-submit` for half price |
 | Demo app | `.venv/bin/streamlit run app/streamlit_app.py` | Web demo that loads our saved model; add the day's features |
-| Kaggle GPU | `bash kaggle/upload_code.sh` then `bash kaggle/push.sh kaggle/<job> --wait` | Run heavy training on Kaggle T4 ×2 and download the outputs |
+| GPU fine-tune | `toolkit/gpu_train.py` (via `torch.distributed.run` on Kaggle) | Transformer classifier on both T4s: DDP, fp16, LoRA, grad checkpointing, per-epoch eval |
+| Open-LLM classifier | `toolkit/vllm_classify.py` | vLLM, 4-bit models, prefix caching, 1-token answers with probabilities, sharding |
+| Kaggle (3 accounts) | `kaggle/push.sh`, `kaggle/fanout.sh`, `kaggle/fetch.sh`, `kaggle/kaggle_as.sh` | Run jobs on any account, split work across all three (up to 6 GPU jobs at once) |
 
-Details and examples: [docs/TOOLS.md](docs/TOOLS.md). Prelim code for reference (transformer training, LLM cascades, synthetic data): [arifshekhk8/neurahack](https://github.com/arifshekhk8/neurahack), folder `arif/scripts/`.
+Details and examples: [docs/TOOLS.md](docs/TOOLS.md); working Kaggle examples in `kaggle/examples/`.
 
 ## Layout
 
