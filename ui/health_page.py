@@ -1,7 +1,6 @@
 """API component health and controls for the resilience demonstration."""
 
 import os
-from urllib.parse import urlsplit
 
 import streamlit as st
 
@@ -9,7 +8,7 @@ from ui.console import ApiError, clock
 
 
 FAULTS = {"reports": "Citizen reports", "fusion": "Fusion", "llm": "LLM wording", "db": "Database"}
-LOAD_REPORT = "https://github.com/arifshekhk8/neurahack-final/blob/3424a7c/docs/LOADTEST.md"
+LOAD_REPORT = "https://github.com/arifshekhk8/neurahack-final/blob/main/docs/LOADTEST.md"
 
 
 def _components(health):
@@ -60,10 +59,8 @@ def show(api, queue):
         st.error(str(error))
 
     st.subheader("Monitoring")
-    default_api = "http://localhost:8000" if urlsplit(api.url).hostname == "api" else api.url
-    public_api = os.getenv("API_PUBLIC_URL", default_api).rstrip("/")
     metrics, prometheus = st.columns(2)
-    metrics.link_button("API metrics", f"{public_api}/metrics")
+    metrics.link_button("API metrics", f"{api.public_url}/metrics")
     prometheus.link_button("Prometheus", os.getenv("PROMETHEUS_URL", "http://localhost:9090"))
 
     st.subheader("Load-test summary")

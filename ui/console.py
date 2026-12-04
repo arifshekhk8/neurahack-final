@@ -4,6 +4,7 @@ import json
 import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import requests
 import streamlit as st
@@ -41,6 +42,8 @@ class ApiError(Exception):
 class Api:
     def __init__(self):
         self.url = os.getenv("API_URL", "http://localhost:8000").rstrip("/")
+        default_public_url = "http://localhost:8000" if urlsplit(self.url).hostname == "api" else self.url
+        self.public_url = os.getenv("API_PUBLIC_URL", default_public_url).rstrip("/")
         self.mock = os.getenv("MOCK") == "1"
 
     def get(self, path, **kwargs):

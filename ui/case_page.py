@@ -20,7 +20,7 @@ ACTIONS = {
 HISTORY_COLORS = {"Generated": "#7b8794", "Original": "#2875be", "Scenario": "#db691b", "Upload": "#8056ab"}
 
 
-def _show_history(metrics):
+def _show_history(metrics, frozen):
     st.subheader("Night flow and apparent loss")
     if not metrics:
         st.caption("Measurement history is unavailable.")
@@ -44,6 +44,13 @@ def _show_history(metrics):
         ).properties(title=title, height=230)
         with column:
             st.altair_chart(dots, width="stretch")
+
+    latest = history[history["time"] == history["time"].max()]
+    with st.expander("Latest measurements", expanded=frozen):
+        rows = [{"Observation": clock(row.obs_ts), "Night flow (kL/h)": row.night_flow_kl_h,
+                 "Apparent loss (kL/day)": round(row.loss_kl, 2), "Source": row.source, "Flags": row.flags}
+                for row in latest.itertuples(index=False)]
+        st.dataframe(rows, hide_index=True, width="stretch")
 
 
 def _show_evidence(api, dma_id, detail):
@@ -84,7 +91,7 @@ def _show_evidence(api, dma_id, detail):
         for value in item[key] or [empty]:
             st.text(value)
 
-    _show_history(detail["metrics"])
+    _show_history(detail["metrics"], frozen=bool(item.get("frozen_since")))
     reports = detail.get("reports", [])
     if reports:
         with st.expander("Citizen report evidence"):
@@ -117,6 +124,7 @@ def _show_workflow(api, dma_id, actor):
         _action_form(api, case, actor, actions)
 
     st.subheader("Audit trail")
+    st.link_button("Export audit (CSV)", f"{api.public_url}/api/audit/export?format=csv")
     if not case["audit"]:
         st.caption("No audit entries for this case.")
         return
@@ -128,7 +136,7 @@ def _show_workflow(api, dma_id, actor):
 
 
 def _action_form(api, case, actor, actions):
-    with st.form(f"action_{case['case_id']}_{case['status']}", clear_on_submit=True):
+    with st.form(f"action_{case['case_id']}_{case['status']}"):
         owner = crew = None
         if "assign" in actions:
             owner_column, crew_column = st.columns(2)
