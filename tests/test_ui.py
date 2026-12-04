@@ -99,3 +99,16 @@ def test_fault_switch_from_health_page(monkeypatch, api_url):
     at.toggle(key="fault_reports").set_value(True).run()
     assert not at.exception
     assert "reports" in requests.get(api_url + "/api/admin/faults").json()["active"]
+
+
+def test_case_shows_latest_measurements_with_flags(monkeypatch, api_url):
+    """From Saikat's version: show the readings the system holds, when they were observed, and their flags (Scenario C)."""
+    requests.post(api_url + "/api/scenarios/C/replay")
+    at = run_app(monkeypatch, api_url, "Case")
+    at.session_state["dma"] = "DMA-GUL-014"
+    at.run()
+    assert not at.exception
+    assert any("Latest measurements" in e.label for e in at.expander)
+    latest = next(d.value for d in at.dataframe if "observed" in d.value.columns)
+    first = latest.iloc[0]
+    assert "stale" in first["flags"] and "00:00 UTC" in first["observed"] and first["night flow (kL/h)"] == 21.5

@@ -9,6 +9,7 @@ when it is not, so uncertainty is visible inside the ranking; tonight's crew lim
 from __future__ import annotations
 
 import html
+import json
 import os
 from datetime import datetime, timedelta
 
@@ -423,6 +424,24 @@ def page_case() -> None:
                 tooltip=[alt.Tooltip("ts:T", title="day"), "variable", alt.Tooltip("value:Q", format=".1f"), "data"])
         st.altair_chart(chart.properties(height=200).facet(row=alt.Row("variable:N", title=None))
                         .resolve_scale(y="independent"), use_container_width=True)
+
+    if d.get("metrics"):
+        raw = pd.DataFrame(d["metrics"])
+        raw["t"] = pd.to_datetime(raw.ts, utc=True)
+        raw = raw[raw.t <= pd.Timestamp(queue["as_of"])].sort_values("t", ascending=False).head(4)
+        flags = raw["flags"].map(lambda f: ", ".join(json.loads(f)) if isinstance(f, str) and f.startswith("[") else str(f))
+        latest = pd.DataFrame({
+            "observed": raw.obs_ts.fillna(raw.ts).map(when), "night flow (kL/h)": raw.night_flow_kl_h,
+            "inflow (kL/day)": raw.inflow_kl, "metered (kL/day)": raw.metered_consumption_kl,
+            "apparent loss (kL/day)": (raw.inflow_kl - raw.metered_consumption_kl).round(1), "flags": flags,
+            "flags set at": raw.flags_applied_at.map(lambda x: when(x) if isinstance(x, str) and x else ""),
+            "source": raw.source})
+        stale = any(("stale" in f or "estimated" in f) for f in flags)
+        with st.expander("Latest measurements (exactly what the system is using)", expanded=stale or bool(it.get("frozen_since"))):
+            st.dataframe(latest, hide_index=True, use_container_width=True)
+            if stale:
+                st.caption("These are the last known readings with their original observation time; the flags say they "
+                           "are stale or estimated, so confidence is capped.")
 
     if d.get("reports"):
         st.markdown("#### Citizen reports mapped to this area")
