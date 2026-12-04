@@ -68,13 +68,18 @@ kaggle competitions download -c <slug> -p data && (cd data && unzip -o -q '*.zip
 kaggle competitions submit -c <slug> -f submissions/sub.csv -m "what changed"     # leader says yes first
 kaggle competitions submissions -c <slug>                                        # scores so far
 
-bash kaggle/upload_code.sh "message"           # our toolkit/scripts/prompts -> private dataset arifshekh/neurahack-final-code
-cp -r kaggle/template kaggle/train_x           # new GPU job: edit run.py + kernel-metadata.json (id, data sources)
-bash kaggle/push.sh kaggle/train_x --wait      # push, wait, download outputs to artifacts/kaggle_<name>/
-kaggle kernels logs arifshekh/<kernel>         # if it failed
+# Accounts: the main account is the one in ~/.kaggle ("default"). Extra accounts are for GPU compute.
+bash kaggle/save_token.sh                      # copy a token on kaggle.com first; saves it under its username (never printed)
+bash kaggle/kaggle_as.sh --list                # which accounts are saved
+bash kaggle/kaggle_as.sh <user> kernels list --mine     # any kaggle command as that account
+
+bash kaggle/upload_code.sh <user|default> "msg"         # toolkit/scripts/prompts -> private dataset <user>/neurahack-final-code
+cp -r kaggle/template kaggle/train_x                    # new GPU job: edit run.py (+ data sources in kernel-metadata.json)
+bash kaggle/push.sh kaggle/train_x <user|default> --wait   # "OWNER/" becomes that account; waits; outputs -> artifacts/kaggle_<name>/
+bash kaggle/kaggle_as.sh <user> kernels logs <user>/<kernel>   # if it failed
 ```
 
-GPU: T4 ×2, at most ~12 h per run, 2 GPU sessions at once per account, ~30 GPU hours per week. **One account per person.**
+GPU: T4 ×2, at most ~12 h per run, 2 GPU sessions at once per account, ~30 GPU hours per week per account.
 
 ## Puku (provided by the organisers)
 

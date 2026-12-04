@@ -21,7 +21,7 @@ Clarifications we received (who, when, exact words):
 2. **Never print or read raw test rows.** Aggregates only. (In the prelim, printing 38 test rows forced a rewrite and cost us review marks.)
 3. **No manual labels or hand-edited predictions.** No pasting chatbot answers into files. Every prediction comes from code we can re-run.
 4. **Declare everything** in [DECLARATIONS.md](DECLARATIONS.md) the moment we use it: models, datasets, APIs, libraries, AI tools.
-5. **One account per person** on every platform. No extra Kaggle accounts this time.
+5. **Kaggle accounts** (team decision, 4 Dec): the main account (default in `~/.kaggle`) for competition data and submissions; extra saved accounts for GPU compute ([TOOLS.md](TOOLS.md)).
 6. **Keys only in `.env`.** Never committed, never in a notebook, never printed.
 7. **No private sharing with other teams** (code, data, predictions, keys).
 8. **Verbal permissions don't count.** If an organiser allows something unusual, get it in writing (chat message, email, forum post) and paste it into section 1 above.

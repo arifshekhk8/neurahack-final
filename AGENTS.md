@@ -13,7 +13,7 @@ You are helping team Token Effort in the NeuraHack 2026 Final, a one-day competi
 3. **No hand-written or hand-edited predictions.** Every prediction comes from code that can be re-run.
 4. **Declare every external resource** (model, dataset, API, library, tool) in `docs/DECLARATIONS.md` the moment it is used.
 5. **API keys live only in `.env`** (git-ignored). Never hard-code, print or commit a key.
-6. **One account per person** on every platform (Kaggle included). Don't create or use extra accounts.
+6. **Kaggle accounts:** the main account is the default one in `~/.kaggle`. Extra accounts saved with `kaggle/save_token.sh` are for GPU compute; run commands as them with `kaggle/kaggle_as.sh <user> ...`. Never print tokens.
 7. Follow the organisers' written rules in `docs/RULES.md`. If something is unclear, ask the team to get the answer from the organisers in writing.
 
 ## How to work
