@@ -26,6 +26,10 @@ PATTERN_EN = {
     "heat_demand_surge": "heat-driven demand surge",
     "pressure_drop": "pressure drop",
     "unusual_pattern": "unusual pattern",
+    "aged_work_order": "work order open a long time",
+    "demand_driven_pressure": "demand-driven pressure dip",
+    "recently_normalised": "back to normal after a suspected loss",
+    "viral_repetition": "viral repetition of one complaint",
     "illegal_connection_review": "connection review (category only)",
 }
 PATTERN_BN = {
@@ -39,6 +43,10 @@ PATTERN_BN = {
     "heat_demand_surge": "গরমে চাহিদা বৃদ্ধি",
     "pressure_drop": "পানির চাপ কমে যাওয়া",
     "unusual_pattern": "অস্বাভাবিক ধরন",
+    "aged_work_order": "অনেক দিন ধরে খোলা কাজের আদেশ",
+    "demand_driven_pressure": "চাহিদার কারণে পানির চাপ কমা",
+    "recently_normalised": "সম্ভাব্য অপচয়ের পর প্রবাহ আবার স্বাভাবিক",
+    "viral_repetition": "সামাজিক মাধ্যমে একই অভিযোগের পুনরাবৃত্তি",
     "illegal_connection_review": "সংযোগ পর্যালোচনা (শুধু শ্রেণি)",
 }
 BAND_BN = {"high": "উচ্চ", "medium": "মাঝারি", "low": "কম"}
