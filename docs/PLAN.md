@@ -82,7 +82,7 @@ def test_invalid_ingest_rejects_all_six(engine, settings):
     assert rep.accepted == 0 and rep.rejected == 6
     assert {r.reason for r in rep.rejections} == {"negative_value","bad_timestamp","unknown_dma","unknown_flag","not_a_number","missing_dma_id"}
     assert count(engine, "ingest_rejections") == 6
-def test_baseline_counts(engine):          # dma_master 8, original metrics 16, reports 5, work_orders 4, pressure 3, sites 5, crews 5, landmarks 8
+def test_baseline_counts(engine):          # dma_master 8, original metrics 17, reports 5, work_orders 4, pressure 3, sites 5, crews 5, landmarks 8
 def test_flags_split_and_null_literal(engine):  # normalise(...,"stale|estimated") -> ["stale","estimated"]; WO-9100 assignee_role is None
 def test_reingest_is_idempotent(engine, settings):  # ingest samples/dma_metrics.csv again -> original metric count still 16
 def test_state_drops_ground_truth(engine, settings):  # "ground_truth_tag" not in load_state(engine, PACK).metrics.columns

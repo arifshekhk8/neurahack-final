@@ -23,3 +23,41 @@ def settings(tmp_path):
 @pytest.fixture
 def queue_sample() -> dict:
     return json.loads((FIXTURES / "queue_sample.json").read_text())
+
+
+def count(engine, table: str, where: str = "") -> int:
+    with engine.connect() as c:
+        return c.exec_driver_sql(f"select count(*) from {table} {where}").scalar_one()
+
+
+@pytest.fixture
+def engine(settings):
+    """Fresh schema + the baseline pack (and generated history if present)."""
+    from nrw import db
+    from nrw.ingest.loaders import load_baseline
+
+    e = db.make_engine(settings.database_url)
+    db.metadata.drop_all(e)
+    db.init_schema(e, settings.baseline_as_of)
+    load_baseline(e, settings)
+    return e
+
+
+@pytest.fixture
+def state(engine, settings):
+    from nrw.state import load_state
+
+    return load_state(engine, settings.data_pack)
+
+
+@pytest.fixture
+def state_at(engine, settings):
+    """Factory: world state with the replay clock set to any time (also earlier than the baseline)."""
+    from nrw import db
+    from nrw.state import load_state
+
+    def _at(ts: str):
+        db.reset_as_of(engine, ts)
+        return load_state(engine, settings.data_pack)
+
+    return _at

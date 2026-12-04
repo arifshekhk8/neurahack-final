@@ -19,7 +19,7 @@ Build a **Water Loss & Leak Prioritization Command Platform** for a city water u
 | File | Rows | Contents | Notes |
 |---|---|---|---|
 | `samples/dma_master.csv` | 8 | DMA id, name, zone, centroid, population, pipe km | Zone codes are invented; don't read them as area names |
-| `samples/dma_metrics.csv` | 16 | daily consumption, night flow, inflow, flags, ground_truth_tag | 4 days for GUL/DHN/MDP, 1 day for the rest |
+| `samples/dma_metrics.csv` | 17 | daily consumption, night flow, inflow, flags, ground_truth_tag | 4 days for GUL/DHN/MDP, 1 day for the rest |
 | `samples/citizen_reports.csv` | 5 | text (BN/EN/Banglish), channel, landmark, hint, lat/lon, duplicate_of | Language labels sometimes wrong |
 | `samples/work_orders.csv` | 4 | type, status, priority, SLA hours left, assignee role | Missing assignee written as the text `null` |
 | `samples/pressure_events.csv` | 3 | severity, kPa, sensor, feed status | |
