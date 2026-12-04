@@ -12,6 +12,7 @@ Add or update a row **the moment** something is used. Mark the status `planned` 
 | jsonschema | library | PyPI | MIT | Validating ingest against the organisers' schemas | used |
 | Streamlit, pydeck, Altair, requests | libraries | PyPI | Apache-2.0 / BSD-3 / MIT | Operator UIs, map and history charts | used |
 | prometheus-client | library | PyPI | Apache-2.0 | `/metrics` endpoint | used |
+| Grafana OSS (`grafana/grafana-oss` image) | tool | Grafana Labs | AGPL-3.0 | Operations dashboard provisioned from `deploy/grafana/` | used |
 | Prometheus (`prom/prometheus` image) | tool | prometheus.io | Apache-2.0 | Scraping and showing metrics | used |
 | PostgreSQL 16 (`postgres:16-alpine` image) | database | postgresql.org | PostgreSQL Licence | Store for metrics, reports, work orders, cases and audit in the Docker deployment | used |
 | SQLAlchemy 2, psycopg 3 | libraries | PyPI | MIT / LGPL-3.0 | Portable database access (Postgres in Docker, SQLite in tests) | used |

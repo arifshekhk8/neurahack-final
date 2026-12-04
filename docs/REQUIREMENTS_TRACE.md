@@ -1,6 +1,6 @@
 # Requirements trace: every point of the brief and where our platform meets it
 
-Status: ✅ done and shown in the app or the repo · 🟡 partly done (improvement planned) · ⬜ optional, not done. Section numbers refer to [problem_statement.pdf](problem_statement.pdf).
+Status: ✅ done and shown in the app or the repo · ⬜ optional, not done. (The four 🟡 gaps found at 13:40 were closed by 14:40.) Section numbers refer to [problem_statement.pdf](problem_statement.pdf).
 
 ## Users (§4)
 
@@ -8,7 +8,7 @@ Status: ✅ done and shown in the app or the repo · 🟡 partly done (improveme
 |---|---|---|
 | Control-room coordinator: ranked priorities, confidence, assign cases | Priorities page: ranked list with confidence and "needs review"; Case page: assign with owner and crew | ✅ |
 | Crew / leak-detection lead: why this site, where, update status | Case page: plain-language summary, evidence card, map; acknowledge / start / resolve buttons | ✅ |
-| NRW analyst: validate signals, **document false positives** | Resolve/close with an outcome (leak confirmed, no leak found, false positive: billing / demand / reports) recorded in the audit | 🟡 → added in the final round |
+| NRW analyst: validate signals, **document false positives** | Resolve/close asks for an outcome (leak repaired, no leak found, false positive: billing / hot weather / copied reports, data problem) recorded in the audit | ✅ |
 | Show ownership on a high-priority case (sent to, owner, next step, status) | Case panel shows owner, crew, next step, status and the audit trail | ✅ |
 
 ## Functional expectations (§6)
@@ -25,7 +25,7 @@ Status: ✅ done and shown in the app or the repo · 🟡 partly done (improveme
 | Reproducible deploy, observability, resilience demo, load test | `docker compose up`, `/health`, `/metrics`, Prometheus, live DB outage, Locust | ✅ |
 | Recommended: map or ward context | Map page (CARTO basemap, 2 boundaries, sites, reports) | ✅ |
 | Recommended: citizen report NLP (BN/EN) | Reports role (BN, EN, Banglish; language fix; landmark mapping; dedup) | ✅ |
-| Recommended: Bengali/**Banglish** alert sample | Bangla alert ✅; Banglish alert | 🟡 → added in the final round |
+| Recommended: Bengali/**Banglish** alert sample | Bangla and Banglish alerts on the Case page (Alerts tab) | ✅ |
 | Optional: crew scheduling sketch | Capacity-limited crew plan (CREW-N1, 2 slots) | ✅ |
 | Optional: rainfall context, asset graph | Not built (out of time; not needed by the scenarios) | ⬜ |
 
@@ -53,7 +53,7 @@ Status: ✅ done and shown in the app or the repo · 🟡 partly done (improveme
 | D: multi-cause narrative | R4, MDP-007 | ✅ |
 | E: WO merged by wo_id, owner kept, audit records closure; ranking refreshed | `merge_wo_update`, R8 | ✅ |
 | B and C together on the same baseline | "Reset, then replay B and C together" button; test | ✅ |
-| ≥2 end-to-end flows (detect → explain → prioritize → assign → monitor → recover) | Flow 1: GUL leak → assign → Scenario E closes it → rank drops. Flow 2: Scenario C stale feed → review → `docker compose start db` / feed back | 🟡 → written out in DEMO_SCRIPT in the final round |
+| ≥2 end-to-end flows (detect → explain → prioritize → assign → monitor → recover) | Two flows written out step by step in DEMO_SCRIPT §8 | ✅ |
 
 ## Resilience (§10)
 
@@ -73,7 +73,7 @@ Status: ✅ done and shown in the app or the repo · 🟡 partly done (improveme
 | Health and logs/metrics for API, ingest, intelligence; fusion/case events logged | `/health`, `/metrics`, `events.jsonl` (ingest, fusion_run, case_transition, role_failure…) | ✅ |
 | Load test of one meaningful path with latency and errors | `docs/LOADTEST.md` (0% errors, p95 57 ms at 25 users) | ✅ |
 | Hygiene: no hard-coded secrets, validated input, PII redacted in logs | `.env` only (Postgres has a local-only default password); schema + pydantic validation; `redact()` | ✅ |
-| Recommended: CI/CD and Prometheus/Grafana-style tooling | GitHub Actions (tests on Postgres + image build); Prometheus; Grafana dashboard | 🟡 → Grafana added in the final round if time allows |
+| Recommended: CI/CD and Prometheus/Grafana-style tooling | GitHub Actions (tests on Postgres + image build); Prometheus; provisioned Grafana dashboard on :3000 | ✅ |
 
 ## Data (§12) and deliverables (§13)
 

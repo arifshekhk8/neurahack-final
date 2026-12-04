@@ -12,15 +12,16 @@ Prerequisites: Docker Desktop with Compose v2 and about 2 GB free. No API key is
 
 ```bash
 git clone https://github.com/arifshekhk8/neurahack-final.git && cd neurahack-final
-docker compose up --build          # operator console :8501 · API :8000 · Prometheus :9090 · Postgres (internal)
+docker compose up --build          # console :8501 · API :8000 · Grafana :3000 · Prometheus :9090 · Postgres (internal)
 ```
 
 On start the API loads the organisers' Data_Pack from `data/Data_Pack/` and our labelled 42-day history from `data/generated/`, then runs the fusion.
 
-- **Check health:** `curl -s localhost:8000/health` (all components `ok`), or open http://localhost:8501.
-- **Replay a scenario:** in the console open **Scenarios** and click **Replay B** or **Replay C** (or **Reset, then replay B and C together**). From a terminal: `make replay S=C`, or `docker compose exec api python -m nrw.cli replay C`. **Reset** returns to the baseline.
+- **Use it:** open http://localhost:8501. The tabs are Priorities, Case details, Map, Practice scenarios and System health. Monitoring dashboard: http://localhost:3000 (no login).
+- **Check health:** `curl -s localhost:8000/health` (all components `ok`).
+- **Replay a scenario:** in the console open **Practice scenarios** and click **Run scenario B** or **Run scenario C** (or **Run B and C together**). From a terminal: `make replay S=C`, or `docker compose exec api python -m nrw.cli replay C`. **Reset** returns to the baseline.
 - **Database outage demo:** `docker compose stop db`, watch the read-only banner, then `docker compose start db`.
-- **Without Docker:** `bash setup.sh && make dev`. **Tests:** `.venv/bin/python -m pytest -q` (119 tests; CI also runs them on Postgres). **Load test:** `make loadtest`. **Validation report:** `python -m nrw.validation`.
+- **Without Docker:** `bash setup.sh && make dev`. **Tests:** `.venv/bin/python -m pytest -q` (121 tests; CI also runs them on Postgres). **Load test:** `make loadtest`. **Validation report:** `python -m nrw.validation`.
 
 The live demo, click by click: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 
@@ -32,7 +33,7 @@ Data_Pack + generated history + scenario replays + uploads
   → PostgreSQL
   → 4 roles: night flow / NRW anomaly · pressure / stress · citizen reports NLP · impact + crew limits
   → fusion policy (rules R1–R8: conflicts, stale feeds, missing roles → confidence, review_required, next safe step)
-  → API (cached queue) → operator console · case workflow with audit · /health · /metrics → Prometheus
+  → API (cached queue) → operator console · case workflow with audit · /health · /metrics → Prometheus → Grafana
 ```
 
 | Role | What it does |
@@ -55,6 +56,11 @@ Full design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
   - all real leaks in the top 10
 - **Load test** on the Docker stack ([docs/LOADTEST.md](docs/LOADTEST.md)): **0% errors** at 10, 25 and 50 users; p95 **57 ms** at 25 users.
 - **Resilience:** a real Postgres outage is served read-only from the last snapshot and recovers by itself in about 1 s. Role or fusion failures fall back with visible gaps and human review.
+- **For every user in the brief:**
+  - the coordinator sees tonight's plan and assigns
+  - the crew lead sees why, where (map) and updates status
+  - the NRW analyst resolves with an outcome such as *"False positive: billing mistake"*, recorded in the audit
+- **Alerts** in English (evidence card), Bangla and Banglish. Monitoring on a provisioned Grafana dashboard ([screenshot](docs/img/grafana_dashboard.jpg)).
 
 ## Documents
 
@@ -66,6 +72,7 @@ Full design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | [docs/VALIDATION.md](docs/VALIDATION.md) | Evidence for the roles and the fusion |
 | [docs/LOADTEST.md](docs/LOADTEST.md) | Load-test method and results |
 | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | Live demo, click by click, with expected numbers |
+| [docs/REQUIREMENTS_TRACE.md](docs/REQUIREMENTS_TRACE.md) | Every point of the brief and where the platform meets it |
 | [docs/PROBLEM.md](docs/PROBLEM.md) · [docs/RULES.md](docs/RULES.md) | The brief in our words, its rules, our self-score |
 | [docs/PLAN.md](docs/PLAN.md) · [docs/GAMEPLAN.md](docs/GAMEPLAN.md) · [docs/LOG.md](docs/LOG.md) | How we built it: tasks with tests, timeline, decisions and every run |
 | [docs/DECLARATIONS.md](docs/DECLARATIONS.md) | Every external resource we used |
@@ -84,9 +91,9 @@ nrw/                 backend package (FastAPI + intelligence)
   validation.py      synthetic validation set + report
   api.py, cli.py     HTTP API and command line
 ui/app.py            operator console (Streamlit; talks to the API only)
-deploy/              Dockerfile, prometheus.yml
+deploy/              Dockerfile, prometheus.yml, Grafana provisioning + dashboard
 loadtest/            Locust file + results
-tests/               119 tests: ingest, roles, fusion, cases, scenarios A-E, API, UI, validation
+tests/               121 tests: ingest, roles, fusion, cases, scenarios A-E, API, UI, validation
 data/Data_Pack/      organisers' pack, unchanged (synthetic)
 data/generated/      our labelled extended history (synthetic, seed 42)
 docs/                design, judged documents, plan and log
@@ -96,7 +103,7 @@ team/                per-person briefs used during the day
 ## Declarations (summary; full table in [docs/DECLARATIONS.md](docs/DECLARATIONS.md))
 
 - **Data:** the organisers' synthetic Data_Pack, plus two synthetic sets we generated ourselves: the 42-day history (seed 42) and the validation set (seed 7). No public or external data.
-- **Software:** Python 3.11, FastAPI, Uvicorn, Pydantic, SQLAlchemy, psycopg, PostgreSQL 16, pandas, numpy, scikit-learn, scipy, jsonschema, Streamlit, Altair, pydeck (CARTO/OpenStreetMap basemap), prometheus-client, Prometheus, Locust, pytest, Docker Compose, GitHub Actions. Fonts: Atkinson Hyperlegible, IBM Plex Mono, Hind Siliguri (Google Fonts, OFL).
+- **Software:** Python 3.11, FastAPI, Uvicorn, Pydantic, SQLAlchemy, psycopg, PostgreSQL 16, pandas, numpy, scikit-learn, scipy, jsonschema, Streamlit, Altair, pydeck (CARTO/OpenStreetMap basemap), prometheus-client, Prometheus, Grafana, Locust, pytest, Docker Compose, GitHub Actions. Fonts: Atkinson Hyperlegible, IBM Plex Mono, Hind Siliguri (Google Fonts, OFL).
 - **AI:** Anthropic API, Claude Haiku 5.5. Optional and only on request, for wording the evidence card; every number is checked against the evidence. Claude Code helped write code and documents.
 
 ## Responsible design in one paragraph
