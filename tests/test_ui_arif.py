@@ -1,0 +1,101 @@
+"""Smoke and flow tests for the operator console in ui_arif/ (talks to a real API server started in a thread)."""
+import socket
+import threading
+import time
+
+import pytest
+import requests
+import uvicorn
+from streamlit.testing.v1 import AppTest
+
+from nrw import faults
+from nrw.api import create_app
+
+APP = str(__import__("pathlib").Path(__file__).resolve().parents[1] / "ui_arif" / "app.py")
+
+
+def _free_port() -> int:
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    return port
+
+
+@pytest.fixture
+def api_url(settings):
+    port = _free_port()
+    server = uvicorn.Server(uvicorn.Config(create_app(settings), host="127.0.0.1", port=port, log_level="warning"))
+    t = threading.Thread(target=server.run, daemon=True)
+    t.start()
+    url = f"http://127.0.0.1:{port}"
+    for _ in range(100):
+        try:
+            if requests.get(url + "/health", timeout=1).ok:
+                break
+        except requests.RequestException:
+            time.sleep(0.1)
+    yield url
+    server.should_exit = True
+    t.join(timeout=5)
+    for f in faults.TARGETS:
+        faults.set_fault(f, False)
+
+
+def run_app(monkeypatch, url, page=None):
+    monkeypatch.setenv("API_URL", url)
+    at = AppTest.from_file(APP, default_timeout=60)
+    if page:
+        at.session_state["page"] = page
+    return at.run()
+
+
+def text_of(at) -> str:
+    return " ".join(m.value for m in at.markdown) + " ".join(str(c.value) for c in at.caption)
+
+
+def test_api_down_shows_a_clear_error(monkeypatch):
+    at = run_app(monkeypatch, "http://127.0.0.1:9")
+    assert not at.exception
+    assert any("Cannot reach the API" in e.value for e in at.error)
+
+
+def test_queue_page_shows_ranked_items_and_crew_slots(monkeypatch, api_url):
+    at = run_app(monkeypatch, api_url)
+    assert not at.exception
+    txt = text_of(at)
+    assert "DMA-GUL-014" in txt and "DMA-MDP-007" in txt
+    assert "CREW-N1" in txt
+
+
+@pytest.mark.parametrize("page", ["Case", "Map", "Scenarios", "Health"])
+def test_every_page_renders(monkeypatch, api_url, page):
+    at = run_app(monkeypatch, api_url, page)
+    assert not at.exception, at.exception
+
+
+def test_replay_b_from_the_console(monkeypatch, api_url):
+    at = run_app(monkeypatch, api_url, "Scenarios")
+    at.button(key="replay_B").click().run()
+    assert not at.exception
+    assert requests.get(api_url + "/api/state").json()["as_of"] == "2025-12-01T18:00:00Z"
+
+
+def test_assign_case_from_the_console(monkeypatch, api_url):
+    at = run_app(monkeypatch, api_url, "Case")
+    at.session_state["dma"] = "DMA-GUL-014"
+    at.run()
+    at.text_input(key="actor").input("coordinator: Meherab")
+    at.text_input(key="owner").input("crew_lead_night")
+    at.button(key="do_action").click().run()
+    assert not at.exception
+    case = next(c for c in requests.get(api_url + "/api/cases").json() if c["dma_id"] == "DMA-GUL-014")
+    assert case["status"] == "assigned" and case["owner"] == "crew_lead_night"
+    assert case["audit"][0]["actor"] == "coordinator: Meherab"
+
+
+def test_fault_switch_from_health_page(monkeypatch, api_url):
+    at = run_app(monkeypatch, api_url, "Health")
+    at.toggle(key="fault_reports").set_value(True).run()
+    assert not at.exception
+    assert "reports" in requests.get(api_url + "/api/admin/faults").json()["active"]
