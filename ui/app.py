@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from ui import case_page, console, queue_page, scenarios_page
+from ui import case_page, console, health_page, queue_page, scenarios_page
 
 
 st.set_page_config(page_title="Water Loss Command", page_icon="💧", layout="wide")
@@ -11,7 +11,7 @@ st.markdown(console.STYLES, unsafe_allow_html=True)
 with st.sidebar:
     st.title("Water Loss Command")
     actor = st.text_input("Actor name", placeholder="coordinator: Meherab").strip()
-    page = st.radio("Navigation", ["Queue", "Case", "Scenarios & ingest"],
+    page = st.radio("Navigation", ["Queue", "Case", "Scenarios & ingest", "Health"],
                     key="page", label_visibility="collapsed")
     st.button("Refresh", width="stretch")
 
@@ -35,3 +35,5 @@ elif page == "Case":
     case_page.show(api, queue, actor)
 elif page == "Scenarios & ingest":
     scenarios_page.show(api, queue)
+elif page == "Health":
+    health_page.show(api, queue)
