@@ -28,6 +28,20 @@ The platform **suggests**; people decide. It ranks where to look first, shows th
 2. **Demand surge (heat).** Hot days raise consumption and inflow together (MDP-007 on 29 Nov). Night flow stays flat, so it is not a leak. When a leak and heat happen together (Scenario D) the card tells both stories and the demand part is not counted as loss.
 3. **Viral or duplicate reports.** Ten posts about one complaint, several without `duplicate_of` and some without an area hint (Scenario B). We cluster them into unique complaints, give social media a lower weight, and with flat meters ask for verification first.
 
+### What the operator sees (screenshots from the console, 12:50)
+
+**Billing spike (Scenario A):** JTR-002 is labelled *billing artifact (not a loss)*, needs review, and goes to a meter/billing data review with no crew.
+
+![Scenario A: billing artifact, no crew](img/scenario_a_billing_artifact.png)
+
+**Viral reports (Scenario B):** DHN-003 has low confidence (hatched bar), needs review, and the next step is *Verify first*. The only night crew stays on the two real leaks.
+
+![Scenario B: report flood goes verification-first](img/scenario_b_viral_reports.png)
+
+**Stale feed (Scenario C):** GUL-014 keeps its last readings but confidence is capped at 0.60, and the *What we don't know* box shows when the feed stopped and how old the data is.
+
+![Scenario C: stale pressure feed, capped confidence](img/scenario_c_stale_feed.png)
+
 ## Personal data
 
 - Report text can hold phone numbers or emails. `observability.redact()` masks phone numbers (`01XXXXXXXXX`, `+880…`, also in Bangla digits) and emails before anything is logged.
