@@ -13,6 +13,7 @@ RUN pip install -r requirements.txt
 
 COPY nrw ./nrw
 COPY ui ./ui
+COPY ui_arif ./ui_arif
 COPY data ./data
 RUN mkdir -p data/runtime
 

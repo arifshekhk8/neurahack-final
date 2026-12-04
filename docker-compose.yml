@@ -1,5 +1,5 @@
 # One command: docker compose up --build
-# api :8000, ui :8501, prometheus :9090. Postgres stays inside the compose network.
+# api :8000, ui :8501 (Saikat), ui-arif :8502 (Arif's console, for comparison), prometheus :9090. Postgres stays inside the compose network.
 
 x-app: &app
   build:
@@ -55,6 +55,23 @@ services:
       API_URL: http://api:8000
     ports:
       - "8501:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  ui-arif:
+    <<: *app
+    command: ["streamlit", "run", "ui_arif/app.py", "--server.port", "8502", "--server.address", "0.0.0.0",
+              "--server.headless", "true", "--browser.gatherUsageStats", "false", "--theme.base", "light",
+              "--theme.primaryColor", "#1B6CA8", "--theme.backgroundColor", "#EEF3F6",
+              "--theme.secondaryBackgroundColor", "#DCE6EC", "--theme.textColor", "#13293D"]
+    environment:
+      API_URL: http://api:8000
+      PUBLIC_API_URL: http://localhost:8000
+      PROMETHEUS_URL: http://localhost:9090
+    ports:
+      - "8502:8502"
     depends_on:
       api:
         condition: service_healthy
