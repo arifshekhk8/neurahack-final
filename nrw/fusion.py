@@ -73,7 +73,8 @@ def _fuse_one(dma: str, outs: dict[str, dict[str, RoleOutput]], state: WorldStat
     physical = bool(tpat & LOSS)
 
     # R1: reports say "problem", meters and a live pressure feed say "normal" -> verification first
-    hyd_live = hyd is not None and hyd.status == "ok"
+    feed = _ev(hyd, "feed_status")
+    hyd_live = hyd is not None and hyd.status == "ok" and feed is not None and feed.value == "live"
     r1 = (rep is not None and rep.score >= 0.5 and tem is not None and tem.score < 0.3
           and hyd is not None and hyd.score < 0.3 and hyd_live)
     eff = dict(s)
