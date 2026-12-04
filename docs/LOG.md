@@ -17,6 +17,7 @@ Write a line after every milestone, validation run and decision. The README, doc
 | 10:45 | Design and plan written: [ARCHITECTURE.md](ARCHITECTURE.md), [PLAN.md](PLAN.md), [GAMEPLAN.md](GAMEPLAN.md) | | Arif |
 | 11:45 | Task 16 (validation report) moved from Saikat to Arif; backend finished early and the UI is the biggest risk | Saikat focuses on UI + demo | Arif |
 | 11:50 | Full test suite verified on Postgres 16 as well as SQLite (102/102 each) | CI can run on Postgres | Arif |
+| 11:56 | Meherab's load test (Task 17) and documents + CI (Task 18) reviewed and cherry-picked onto main; CI green on main (tests on Postgres + compose build) | Keeps main's history free of duplicate commits | Arif |
 
 ## Milestones and checkpoints
 
