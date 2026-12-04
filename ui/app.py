@@ -96,6 +96,7 @@ CSS = """
 .chip.high { border-color: var(--wasa); color: var(--wasa); }
 .chip.medium { border-color: var(--amber); color: #7A5200; }
 .chip.low { border-color: var(--crimson); color: var(--crimson); }
+.tag.done { background: #E3F2EE; border-color: var(--teal); color: #1D5C54; }
 .tag { display: inline-block; padding: 0.05rem 0.55rem; background: #FDF1D8; border: 1px solid var(--amber); color: #6B4700;
   font-weight: 700; font-size: 0.85rem; }
 .bar { height: 18px; background: #DCE6EC; position: relative; display: flex; margin-top: 0.5rem; }
@@ -320,10 +321,14 @@ def page_queue() -> None:
                 head, tail = slots[n].split("->", 1)
                 dma = tail.strip().split(":")[0]
                 crew = head.split("(")[0].strip()
+                if "assigned by a coordinator" in tail:
+                    detail = tail.split("(", 1)[1].rstrip(")") if "(" in tail else ""
+                    note = f"<b>Confirmed by a coordinator</b> ({esc(detail)})."
+                else:
+                    note = "Acoustic check: find the leak before digging. Waiting for a coordinator to confirm."
                 st.markdown(f"<div class='plan'><h5>Crew job {n + 1} of 2 &nbsp; ({esc(crew)})</h5>"
                             f"<div class='big'>{esc(dma)} {esc(by_id.get(dma, {}).get('dma_name', ''))}</div>"
-                            f"<div class='small'>Acoustic check: find the leak before digging. Waiting for a "
-                            f"coordinator to confirm.</div></div>", unsafe_allow_html=True)
+                            f"<div class='small'>{note}</div></div>", unsafe_allow_html=True)
             else:
                 st.markdown(f"<div class='plan empty'><h5>Crew job {n + 1}</h5>No crew job suggested right now.</div>",
                             unsafe_allow_html=True)
@@ -351,11 +356,21 @@ def page_queue() -> None:
             c1, c2, c3, c4 = st.columns([0.6, 4.2, 2.6, 1.1], vertical_alignment="center")
             c1.markdown(f"<div class='rank'>{it['rank']}</div>", unsafe_allow_html=True)
             band = it["confidence_band"]
-            tag = " <span class='tag'>Needs a human check</span>" if it["review_required"] else ""
+            plan = it.get("crew_plan") or ""
+            handled = plan.startswith("Handled")
+            tag = " <span class='tag'>Needs a human check</span>" if it["review_required"] and not handled else ""
+            if handled:
+                tag += " <span class='tag done'>Handled</span>"
+                rest = plan.replace("Handled: ", "")
+                nxt = esc(rest[:1].upper() + rest[1:]) + "."
+            elif plan.startswith("Assigned to"):
+                nxt = f"Case in progress: {esc(plan)}."
+            else:
+                nxt = f"Next step: {esc(it['next_step'])}"
             c2.markdown(f"<div class='aname'>{esc(it['dma_id'])} <span>{esc(it['dma_name'])}</span></div>"
                         f"<div class='headline'>{esc(headline(it))}</div>"
                         f"<div><span class='chip {band}'>{band} confidence</span>{tag}</div>"
-                        f"<div class='next'>Next step: {esc(it['next_step'])}</div>", unsafe_allow_html=True)
+                        f"<div class='next'>{nxt}</div>", unsafe_allow_html=True)
             c3.markdown(bar_html(it), unsafe_allow_html=True)
             c4.button("Open", key=f"open_{it['dma_id']}", on_click=go_case, args=(it["dma_id"],),
                       use_container_width=True, type="primary" if it["rank"] <= 2 else "secondary")
@@ -404,6 +419,15 @@ def _action_box(dma: str, read_only: bool) -> None:
                 "a human check).")
         return
     st.markdown(_stepper(case["status"]), unsafe_allow_html=True)
+    try:
+        older = [c for c in api_get("/api/cases") if c["dma_id"] == dma and c["status"] == "closed"
+                 and c["case_id"] != case["case_id"]]
+    except ApiError:
+        older = []
+    for c in older[-1:]:
+        last = c["audit"][-1] if c["audit"] else {}
+        st.caption(f"Previous case {c['case_id']} was closed by {last.get('actor', '?')} at {when(last.get('ts'))}. "
+                   f"{last.get('note') or ''}")
     st.markdown(f"Case **{esc(case['case_id'])}**. Owner: **{esc(case['owner'] or 'nobody yet')}**. "
                 f"Crew: **{esc(case['crew_id'] or 'none')}**.")
     actions = NEXT.get(case["status"], [])
@@ -411,7 +435,9 @@ def _action_box(dma: str, read_only: bool) -> None:
         st.warning("Actions are paused while the database is unreachable.")
         return
     if not actions:
-        st.caption("This case is closed. A new one opens if the area needs attention again.")
+        last = case["audit"][-1] if case["audit"] else {}
+        st.success(f"Closed by {last.get('actor', '?')} at {when(last.get('ts'))}. {last.get('note') or ''}")
+        st.caption("A new case opens only if new readings, arriving after this time, still show a problem.")
         return
     if "actor" not in st.session_state:
         st.session_state["actor"] = st.session_state.get("_actor", "")
@@ -485,7 +511,7 @@ def page_case() -> None:
         if unsure:
             st.markdown("<div class='sum amber'><h4>What we're not sure about</h4><ul>" +
                         "".join(f"<li>{u}</li>" for u in unsure) + "</ul></div>", unsafe_allow_html=True)
-        if st.button("Explain this area in plain words with AI (Claude)", key="llm"):
+        if st.button("Explain this area in plain words", key="llm"):
             with st.spinner("Asking Claude; it may only use the numbers shown on this page..."):
                 try:
                     s = api_get(f"/api/dma/{dma}", llm=1)

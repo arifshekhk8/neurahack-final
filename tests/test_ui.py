@@ -149,3 +149,18 @@ def test_analyst_documents_a_false_positive(monkeypatch, api_url):
     case = requests.get(f"{api_url}/api/cases/{cid}").json()
     assert case["status"] == "resolved"
     assert case["audit"][-1]["note"].startswith("Outcome: False positive: billing mistake")
+
+
+def test_front_page_marks_handled_and_confirmed_areas(monkeypatch, api_url):
+    cs = {c["dma_id"]: c["case_id"] for c in requests.get(api_url + "/api/cases").json()}
+    requests.post(f"{api_url}/api/cases/{cs['DMA-MDP-007']}/actions",
+                  json={"action": "assign", "actor": "coordinator-1", "owner": "crew_lead_night", "crew_id": "CREW-N1"})
+    for body in ({"action": "assign", "actor": "coordinator-1", "owner": "crew_lead_night"},
+                 {"action": "acknowledge", "actor": "x"}, {"action": "start", "actor": "x"}, {"action": "resolve", "actor": "x"},
+                 {"action": "close", "actor": "coordinator-1", "note": "Outcome: Leak found and repaired."}):
+        requests.post(f"{api_url}/api/cases/{cs['DMA-GUL-014']}/actions", json=body).raise_for_status()
+    txt = text_of(run_app(monkeypatch, api_url))
+    assert "Handled" in txt and "Leak found and repaired" in txt
+    assert "Confirmed by a coordinator" in txt
+    case_at = run_app(monkeypatch, api_url, "Case")
+    assert any(b.label == "Explain this area in plain words" for b in case_at.button)
