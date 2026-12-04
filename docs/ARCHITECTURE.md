@@ -1,6 +1,6 @@
 # Architecture: Water Loss & Leak Prioritization Command Platform
 
-This is the design every task in [PLAN.md](PLAN.md) builds against. It is also judged deliverable #3 (architecture and data flow), so keep it true to the code. When the code changes a decision, change this file in the same commit.
+How the platform is built: data flow, services, store, the four intelligence roles, the fusion policy, cases, explanations, API and resilience. Every threshold and weight below is the one in the code. For a short overview start with the [README](../README.md); for a click-by-click tour see [WALKTHROUGH.md](WALKTHROUGH.md).
 
 ## 1. What the platform does
 
@@ -64,6 +64,7 @@ Why Postgres: a real database service in the compose stack, so the "DB issue" re
 | `pressure_events` | CSV columns | |
 | `sensors` | `sensor_id, dma_id, feed_status, last_live_at` | Baseline: from `pressure_events.feed_status`, `last_live_at = NULL` (live) |
 | `cases`, `case_audit` | see §11 | Audit is append-only |
+| `case_reviews` | `case_id, status, reviewer, note, requested_at, revision` | Control-room manual-review task for a case that needs a human check (§11) |
 | `ingest_rejections` | `ts, entity, source_file, row_number, reason, field, raw_redacted` | |
 | `state` | `as_of, global_ingest_status` | One row. Fault switches live in API memory (`nrw/faults.py`), so they work while the DB is down |
 
@@ -141,10 +142,10 @@ The data is from 2025, so **all freshness is measured against the replay clock `
 
 | ID | Files | `as_of` after | Expected outcome (acceptance tests) |
 |---|---|---|---|
-| A | `dma_metrics_overlay.csv` (JTR-002, 2 Dec) | 2025-12-02T00:00Z | JTR pattern `billing_artifact`, not `physical_loss_suspected`; temporal score < 0.3; alternatives say "physical loss ruled out: inflow flat (462 vs 460), apparent loss −150"; next step: meter/billing data review |
+| A | `dma_metrics_overlay.csv` (JTR-002, 2 Dec) | 2025-12-02T00:00Z | JTR pattern `billing_artifact`, not `physical_loss_suspected`; temporal score < 0.3; alternatives say "physical loss ruled out: inflow flat (462 vs 457), apparent loss −150"; next step: meter/billing data review |
 | B | `citizen_reports_burst.csv` + flat overlay (DHN-003) | 2025-12-01T18:00Z | 10 reports → 2–5 unique complaints; rule R1 fires; DHN `review_required`, band `low`, next step starts with "Verify"; DHN gets **no** CREW-N1 slot; top 2 stay MDP-007 and GUL-014 |
 | C | `pressure_feed_status.json` | 2025-12-01T18:00Z | `global_ingest_status=degraded` banner; GUL confidence ≤ 0.60 with caveat "stale since 14:32", `frozen_since=2025-12-01T14:32:00Z`; MDP ≤ 0.45 with "offline since 10:05"; both `review_required`; DHN unchanged; GUL keeps its last values (night flow 21.5, `obs_ts` 2025-12-01T00:00Z) and its flags gain `stale`,`estimated` |
-| D | `dma_metrics_overlay.csv` (MDP-007, 2–3 Dec) | 2025-12-03T00:00Z | MDP patterns include `physical_loss_suspected` and `demand_surge`; narrative: "leak continues (night flow +62%, loss ~167 kL/day) and heat demand adds on top" |
+| D | `dma_metrics_overlay.csv` (MDP-007, 2–3 Dec) | 2025-12-03T00:00Z | MDP patterns include `physical_loss_suspected` and `demand_surge`; narrative: "leak continues (night flow +63%, loss ~167 kL/day) and heat demand adds on top" |
 | E | `work_order_update.json` + `dma_metrics_normalize.csv` | 2025-12-02T00:00Z | WO-8831 merged: status `closed`, `closed_at` 20:15Z, `resolution_code=leak_repaired`, notes kept, `assignee_role=crew_lead_night` preserved; `wo_history` and case audit record it; GUL case `closed`; GUL temporal score < 0.3 and its rank drops |
 
 Scenario C detail: apply each sensor's `feed_status` and `last_live_at`. For `dma_metric_overlay` rows, set the flags on the DMA's **latest metric row**. Keep its values and its original `obs_ts`, and record the overlay `ts` as the time the flags apply.
@@ -158,19 +159,19 @@ Scenario C detail: apply each sensor's `feed_status` and `last_live_at`. For `dm
 - **Daily values:** consumption = C0 × weekday factor (Fri 0.96, Sat 0.98, else 1.00) × (1 + N(0, 0.015)); inflow = consumption + L0 × (1 + N(0, 0.08)); night flow = N0 × (1 + N(0, 0.02)). Always night flow < inflow / 24.
 - **Labels:** `flags=["ok"]`, `source="generated"`, `ground_truth_tag="generated_normal"`. Original rows unchanged.
 
-**Validation set (never loaded into the live store):** `nrw/validation.py: generate_validation_set(seed=7)` creates 20 synthetic DMAs × 60 days with injected, labelled events: leak ramp (night flow +8 to +40% over 1–5 days, inflow up, consumption flat), leak step, billing batch (consumption +20 to +40%, inflow flat), heat surge (consumption and inflow +5 to +12% together), report flood with and without a real leak, and stale feed. We report per-role precision and recall and the fusion's top-k hit rate in `docs/VALIDATION.md`. The starter `ground_truth_tag` values and `samples/holdout_injection.csv` are used **only** to score, in tests.
+**Validation set (never loaded into the live store):** `nrw/validation.py: generate_validation_set(seed=7)` creates 24 synthetic DMAs × 60 days with injected, labelled events: leak ramp (night flow +8 to +40% over 1–5 days, inflow up, consumption flat), leak step, billing batch (consumption +20 to +40%, inflow flat), heat surge (consumption and inflow +5 to +12% together), report flood with and without a real leak, and stale feed. We report per-role precision and recall and the fusion's top-k hit rate in `docs/VALIDATION.md`. The starter `ground_truth_tag` values and `samples/holdout_injection.csv` are used **only** to score, in tests.
 
 ## 9. Intelligence roles
 
 Each role: `run(state: WorldState) -> dict[str, RoleOutput]`, one output per DMA. Each role must work alone if the others are down.
 
 ### 9.1 Temporal / NRW anomaly (`roles/temporal.py`)
-- **Baseline:** trailing 28 days before the evaluated day, only rows whose flags are exactly `["ok"]` and not classified as artifacts. Robust median and MAD (MAD floor = 2% of median).
+- **Baseline:** trailing 28 days before the evaluated day, only rows whose flags are exactly `["ok"]`, with non-negative loss, and not already judged as suspected loss (a forward "clean mask", so a leak that is never repaired does not slowly become the new normal). Robust median and MAD (MAD floor = 2% of median).
 - **Evaluated day:** latest daily row with `ts ≤ as_of`. An intraday overlay (Scenario B 18:00Z) is a same-day check, not a new day.
 - **Features:** `nf_uplift = NF / median_NF − 1`; `loss = inflow − consumption`; `loss_z = (loss − median_loss) / (1.4826·MAD)`; `cons_change`, `inflow_change` vs baseline; day-over-day deltas; one-sided CUSUM on night flow (k = 0.5σ, h = 4σ) → drift onset date.
 - **Patterns (from the pack README signatures):**
   - `billing_artifact`: consumption up ≥ 10% with inflow flat (|Δ| < 3%) and loss < 0, **or** flag `billing_batch`. Score ≤ 0.1. The day is excluded from baselines.
-  - `demand_surge`: day-over-day consumption up ≥ 5% with inflow up by about the same amount (within 20%) and night flow flat (< 5%).
+  - `demand_surge`: consumption ≥ 5% above the DMA's baseline, and either a day-over-day jump ≥ 5% with inflow up by about the same amount (within 20%) and night flow flat (< 5%), or consumption and inflow both up against baseline by about the same amount (within 25%) with night flow flat (day 2 of a heat wave).
   - `physical_loss_suspected`: night-flow uplift ≥ 10% and loss_z ≥ 3, consumption roughly flat or explained by `demand_surge`.
   - `night_flow_drift`: CUSUM alarm (catches GUL's slow ramp).
   - `recently_normalised`: the previous day was physical loss, the latest is back within baseline (Scenario E).
@@ -234,11 +235,14 @@ Every fusion run writes a `fusion_run` event (as_of, role statuses, rules fired,
 
 ## 11. Cases and audit (`nrw/cases.py`)
 
-- One open case per DMA. Fusion opens it as `new`, with no owner, when priority ≥ 40 or `review_required`. **The system never assigns.**
+- One open case per DMA. Fusion opens it as `new`, with no owner, when priority ≥ 40 or `review_required`. **The system never assigns.** After a case is closed, no new case opens for that DMA until the replay clock moves past the close time (new readings are needed first).
 - **States:** `new → assigned → acknowledged → in_progress → resolved → closed`. `escalated` is reachable from assigned, acknowledged or in_progress, and goes back to assigned. Any other transition is refused with HTTP 409.
 - **Outcomes:** resolve and close record an outcome in the note (`Outcome: False positive: billing mistake.` and so on), so the NRW analyst can document false positives.
-- **Actions** `POST /api/cases/{id}/actions {action, actor, note, owner?, crew_id?}`: `assign` (needs owner and optional crew), `acknowledge`, `start`, `escalate`, `resolve`, `close`.
-- **Two operators at once:** each transition is one transaction: `UPDATE cases SET status=:to, owner=... WHERE case_id=:id AND status=:from`. If it matches 0 rows, someone else changed the case first, so we answer 409 and write no audit row.
+- **Actions** `POST /api/cases/{id}/actions {action, actor, note, owner?, crew_id?, expected_status?}`: `assign` (needs owner and optional crew), `acknowledge`, `start`, `escalate`, `resolve`, `close`.
+- **Two operators at once:** each transition is one transaction: `UPDATE cases SET status=:to, owner=... WHERE case_id=:id AND status=:from`. If it matches 0 rows (or the status is not the `expected_status` the screen showed), someone else changed the case first, so we answer 409 and write no audit row.
+- **Manual review (control room):** when fusion sets `review_required`, the case also gets a `case_reviews` task (`pending → accepted → in_progress → resolved`, or `rejected`). Each update names the reviewer and sends the `expected_revision`, so two reviewers cannot overwrite each other. After the review is resolved, the reviewer can hand the case to a crew.
+- **Crew actions:** `POST /api/cases/{id}/crew-actions` lets the assigned crew accept, start, resolve or reject. A reject needs a reason and returns the case to the control room for reassignment; returned and resolved cases free the crew slot in the crew plan.
+- **Analyst findings:** `POST /api/cases/{id}/analyst-findings` appends a named finding (signals support suspected loss, needs more evidence, false positive: billing mistake / hot-weather demand / copied reports, data problem) with an evidence note to the audit, without changing the case status.
 - **Audit row** per change: `case_id, ts (as_of), wall_ts, actor, action, from_status, to_status, note, policy_version, evidence_hash`. Export as CSV or JSON from `GET /api/audit/export`.
 - **Work-order update** (Scenario E): merge by `wo_id` and keep all other fields. Write each changed field to `wo_history`. If the DMA's open case is linked, close it with actor `system:wo_update WO-8831` and the resolution in the note; the owner is kept.
 
@@ -257,7 +261,7 @@ Humans decide: dispatch tonight or not; excavate or not.
 ```
 **Bangla alert:** a template in the style of the brief's sample, with Bangla digits and the confidence word (উচ্চ / মাঝারি / কম). **Banglish alert:** the same message in Bangla written with Latin letters (`alert_banglish`), as many people text it; every number passes the number guard.
 
-**Optional Claude wording:** the input is the QueueItem JSON only. The prompt rules: use only numbers present in it; cite field names; say "suspected loss" or "needs verification"; never mention theft or illegal use. **Number guard:** every number in the reply (after Bangla→ASCII digits) must appear in the evidence, otherwise discard the reply and use the template. Results are cached per (dma_id, fusion run) with an 8 s timeout. The UI labels the text "AI wording from evidence fields". With no key, the LLM switched off or an error, the template is used and `/health` shows `llm: disabled|down`.
+**Optional Claude wording:** the input is the QueueItem JSON only. The prompt rules: use only numbers present in it; cite field names; say "suspected loss" or "needs verification"; never mention theft or illegal use. **Number guard:** every number in the reply (after Bangla→ASCII digits) must appear in the evidence, otherwise discard the reply and use the template. Model call: effort `low`, `max_tokens` 2000, 20 s timeout, one retry if the guard rejects the first reply. A good reply is cached per (dma_id, fusion run); a failure is not cached, so the next click tries again. The UI labels the text "AI wording from evidence fields". With no key, the LLM switched off or an error, the template is used and `/health` shows `llm: disabled|down`.
 
 **Banned words** in any generated text: theft, illegal, fraud, stolen, culprit, confirmed leak. A test scans every template output.
 
@@ -268,7 +272,7 @@ Humans decide: dispatch tonight or not; excavate or not.
 | `GET /health` | `{status, components: {db, ingest, roles: {temporal, hydraulic, reports, impact}, llm}, as_of, global_ingest_status, policy_version, model_version}` |
 | `GET /metrics` | Prometheus text |
 | `GET /api/queue` | `QueueResult` |
-| `GET /api/dma/{dma_id}` | `{item, metrics (with source), reports (with derived fields), work_orders, pressure_events, sensors, sites, card_en, alert_bn, llm_text?}` |
+| `GET /api/dma/{dma_id}` | `{item, metrics (with source), reports (with derived fields), work_orders, pressure_events, sensors, sites, card_en, alert_bn, alert_banglish, llm_text?}` |
 | `GET /api/map` | DMA centroids + 2 polygons + sites + geolocated reports, with priority and band |
 | `GET /api/cases`, `GET /api/cases/{id}` | cases with audit |
 | `POST /api/cases/{id}/actions` | updated case, or 409 on an illegal transition |
@@ -282,7 +286,7 @@ Humans decide: dispatch tonight or not; excavate or not.
 | `POST /api/scenarios/{A-E}/replay`, `POST /api/reset`, `GET /api/state` | replay clock and status |
 | `POST /api/admin/faults` `{target, down}`, `GET /api/admin/faults` | fault switches for the resilience demo (`temporal`, `hydraulic`, `reports`, `impact`, `fusion`, `llm`, `db`) |
 
-The **View as** switch opens the Operator, Control Room, Crew and NRW Analyst dashboards for the local demo. The Control Room receives a pending task when a case is flagged for manual review. Review decisions have a separate lifecycle and a shared case audit. A reviewer can manually hand off work to a crew after resolving the review. Crew acceptance, progress and resolution update the field case. A rejection with a reason returns the case to the operator for reassignment. Returned and resolved cases release the crew slot. Analyst findings record evidence and false positives in the audit alongside the case's closure decision.
+**Console views.** The console's **View as** switch gives each user in the brief their own screen, all on the same API: **Operator** (the five main tabs), **Control Room** (manual-review inbox and hand-off to a crew), **Crew** (my jobs, why this area, where on the map, status updates) and **NRW Analyst** (validate signals, record findings and false positives). There is no login in this demo; actors type a role name such as `coordinator-1`.
 
 ## 14. Resilience and observability
 

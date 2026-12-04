@@ -4,7 +4,7 @@ The platform **suggests**; people decide. It ranks where to look first, shows th
 
 ## What the system never does
 
-- Never assigns a case, dispatches a crew, changes billing or service, or moves a valve. Crew lines always end with "suggested, awaiting human assignment". Only a named person acting through `POST /api/cases/{id}/actions` changes a case, and every change is written to the audit trail.
+- Never assigns a case, dispatches a crew, changes billing or service, or moves a valve. Crew lines always end with "suggested, awaiting human assignment". Only a named person acting through the API (case actions, crew actions, manual reviews) changes a case, and every change is written to the audit trail.
 - Never says anyone is stealing or using water illegally. The category `illegal_connection_review` is shown as "connection review (category only)", never as a finding.
 - Never calls a leak "confirmed". The words we use are **suspected loss**, **needs verification** and **unusual pattern**.
 - Never shows high confidence on stale, offline, estimated or conflicting data (caps below).
@@ -28,7 +28,7 @@ The platform **suggests**; people decide. It ranks where to look first, shows th
 2. **Demand surge (heat).** Hot days raise consumption and inflow together (MDP-007 on 29 Nov). Night flow stays flat, so it is not a leak. When a leak and heat happen together (Scenario D) the card tells both stories and the demand part is not counted as loss.
 3. **Viral or duplicate reports.** Ten posts about one complaint, several without `duplicate_of` and some without an area hint (Scenario B). We cluster them into unique complaints, give social media a lower weight, and with flat meters ask for verification first.
 
-### What the operator sees (screenshots from the simplified console, 14:35)
+### What the operator sees (screenshots from the console)
 
 **Billing spike (Scenario A):** JTR-002 reads *"Billing mistake, not a leak"*, needs a human check, and goes to a meter/billing data review with no crew.
 
@@ -44,7 +44,7 @@ The platform **suggests**; people decide. It ranks where to look first, shows th
 
 ### Documenting false positives (NRW analyst)
 
-When a case is resolved or closed, the console asks for an **outcome**: leak found and repaired, no leak found, *false positive: billing mistake*, *false positive: hot-weather demand*, *false positive: copied or viral reports*, data problem, or other. The outcome is written into the audit trail (`note` starts with `Outcome: ...`) and exported with it, so false positives are counted, not forgotten.
+The **NRW Analyst** view records a finding on any case (for example *false positive: copied or viral reports*) with an evidence note, and a false-positive finding cannot be saved without that note. When a case is resolved or closed, the console also asks for an **outcome**: leak found and repaired, no leak found, *false positive: billing mistake*, *false positive: hot-weather demand*, *false positive: copied or viral reports*, data problem, or other. The outcome is written into the audit trail (`note` starts with `Outcome: ...`) and exported with it, so false positives are counted, not forgotten. The analyst view shows the running count of documented false positives.
 
 ## Personal data
 
@@ -59,11 +59,12 @@ When a case is resolved or closed, the console asks for an **outcome**: leak fou
 - The model sees only the queue item JSON, nothing else.
 - **Number guard:** every number in the reply (Bangla digits converted first) must appear in the item. One invented number means the reply is thrown away and the template is shown.
 - A reply with any banned word (theft, illegal, fraud, stolen, culprit, confirmed leak, and their Bangla forms) is thrown away too.
-- 8 s timeout, no retries; errors fall back to the template. Every call is logged as `llm_call` with its result.
+- Low effort, 20 s timeout, and one retry if the number guard rejects the first reply; any other failure falls back to the template. Every call is logged as `llm_call` with its result.
+- The prompt forbids computed numbers (sums, differences, percentages that are not in the data) and markdown.
 - The UI labels it "AI wording from evidence fields" so nobody mistakes it for a finding.
 
 ## Tests that protect these rules
 
-- `tests/test_explain.py`: no banned word in any card or Bangla alert; number guard rejects invented numbers; fallback on no key, bad reply or error.
+- `tests/test_explain.py`: no banned word in any card, Bangla alert or Banglish alert; number guard rejects invented numbers; fallback on no key, bad reply or error.
 - `tests/test_observability.py`: phone numbers and emails are masked; report text is cut to 40 characters.
 - Fusion tests check the R1/R3/R6 caps and `review_required`.

@@ -1,14 +1,14 @@
-# Requirements trace: every point of the brief and where our platform meets it
+# Requirements trace: every point of the brief and where the platform meets it
 
-Status: ✅ done and shown in the app or the repo · ⬜ optional, not done. (The four 🟡 gaps found at 13:40 were closed by 14:40.) Section numbers refer to [problem_statement.pdf](problem_statement.pdf).
+Section numbers refer to the organisers' problem statement. ✅ = built and visible in the console or the repo; ⬜ = optional and not built. Click-by-click proof for most rows is in [WALKTHROUGH.md](WALKTHROUGH.md).
 
 ## Users (§4)
 
 | User and need | How we meet it | Status |
 |---|---|---|
-| Control-room coordinator: ranked priorities, confidence, assign cases | Priorities page: ranked list with confidence and "needs review"; Case page: assign with owner and crew | ✅ |
-| Crew / leak-detection lead: why this site, where, update status | Case page: plain-language summary, evidence card, map; acknowledge / start / resolve buttons | ✅ |
-| NRW analyst: validate signals, **document false positives** | Resolve/close asks for an outcome (leak repaired, no leak found, false positive: billing / hot weather / copied reports, data problem) recorded in the audit | ✅ |
+| Control-room coordinator: ranked priorities, confidence, assign cases | Priorities page: tonight's crew plan, ranked list with confidence and "needs a human check"; Case page: assign with owner and crew. **Control Room** view: inbox of cases that need a manual review, then hand-off to a crew | ✅ |
+| Crew / leak-detection lead: why this site, where, update status | **Crew** view: my jobs, "why this area was selected", map with nearby sites, accept / start / resolve, or return with a reason. Also on the Case page | ✅ |
+| NRW analyst: validate signals, **document false positives** | **NRW Analyst** view: evidence card and measurements, then a recorded finding (false positive: billing / hot weather / copied reports, data problem, needs more evidence). Resolve/close also asks for an outcome. Both go into the audit and the CSV export | ✅ |
 | Show ownership on a high-priority case (sent to, owner, next step, status) | Case panel shows owner, crew, next step, status and the audit trail | ✅ |
 
 ## Functional expectations (§6)
@@ -19,7 +19,7 @@ Status: ✅ done and shown in the app or the repo · ⬜ optional, not done. (Th
 | ≥2 risk pattern types with evidence | Suspected physical loss, night-flow drift, billing artifact, demand surge, report cluster, viral repetition, pressure drop, old work order | ✅ |
 | Ranked queue with explicit ranking factors | Per-role points on every row + factor chart | ✅ |
 | Lower confidence / safe fallback on missing, late or conflicting data | Fusion rules R1, R3, R6, R7, fallback ranker | ✅ |
-| Case workflow assign → act → resolve/escalate with visible status | `nrw/cases.py`, Case page, audit export | ✅ |
+| Case workflow assign → act → resolve/escalate with visible status | `nrw/cases.py`, Case page progress steps, role views, audit export | ✅ |
 | Operator-facing application | `ui/app.py` on :8501 | ✅ |
 | Meaningful AI / ML / NLP / statistics / optimisation | Robust baselines, CUSUM, isolation forest, TF-IDF clustering, multilingual NLP, capacity-limited crew plan | ✅ |
 | Reproducible deploy, observability, resilience demo, load test | `docker compose up`, `/health`, `/metrics`, Prometheus, live DB outage, Locust | ✅ |
@@ -27,7 +27,7 @@ Status: ✅ done and shown in the app or the repo · ⬜ optional, not done. (Th
 | Recommended: citizen report NLP (BN/EN) | Reports role (BN, EN, Banglish; language fix; landmark mapping; dedup) | ✅ |
 | Recommended: Bengali/**Banglish** alert sample | Bangla and Banglish alerts on the Case page (Alerts tab) | ✅ |
 | Optional: crew scheduling sketch | Capacity-limited crew plan (CREW-N1, 2 slots) | ✅ |
-| Optional: rainfall context, asset graph | Not built (out of time; not needed by the scenarios) | ⬜ |
+| Optional: rainfall context, asset graph | Not built (no rainfall or pipe-network data in the pack; not needed by the scenarios) | ⬜ |
 
 ## Intelligence and fusion (§7, §8)
 
@@ -53,7 +53,7 @@ Status: ✅ done and shown in the app or the repo · ⬜ optional, not done. (Th
 | D: multi-cause narrative | R4, MDP-007 | ✅ |
 | E: WO merged by wo_id, owner kept, audit records closure; ranking refreshed | `merge_wo_update`, R8 | ✅ |
 | B and C together on the same baseline | "Reset, then replay B and C together" button; test | ✅ |
-| ≥2 end-to-end flows (detect → explain → prioritize → assign → monitor → recover) | Two flows written out step by step in DEMO_SCRIPT §8 | ✅ |
+| ≥2 end-to-end flows (detect → explain → prioritize → assign → monitor → recover) | Two flows written out step by step in [WALKTHROUGH.md](WALKTHROUGH.md) §8 | ✅ |
 
 ## Resilience (§10)
 
@@ -83,7 +83,7 @@ Status: ✅ done and shown in the app or the repo · ⬜ optional, not done. (Th
 | Ingest matches the schemas; extensions documented | jsonschema validation; ARCHITECTURE §4 (source, obs_ts…) | ✅ |
 | Extend history, originals unchanged, generated rows marked | 42 days, `source=generated`; test checks originals | ✅ |
 | Data note (method, assumptions, limitations) | `docs/DATA_NOTE.md` | ✅ |
-| Deliverables 1–10 (app, setup, architecture diagram, evidence for roles + validation, UI, data + responsible notes, observability, resilience, load test, live demo) | README, ARCHITECTURE, VALIDATION, DATA_NOTE, RESPONSIBLE_DESIGN, LOADTEST, DEMO_SCRIPT | ✅ |
+| Deliverables 1–10 (app, setup, architecture diagram, evidence for roles + validation, UI, data + responsible notes, observability, resilience, load test, live demo) | README, ARCHITECTURE, VALIDATION, DATA_NOTE, RESPONSIBLE_DESIGN, LOADTEST, WALKTHROUGH | ✅ |
 | Recommended: ingest tests, model/policy version in API, case audit export | tests, `/api/queue` versions, `/api/audit/export` | ✅ |
 
 ## Guardrails (§15)

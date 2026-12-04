@@ -1,6 +1,6 @@
-# Declarations: every external resource we use
+# Declarations: every external resource we used
 
-Add or update a row **the moment** something is used. Mark the status `planned` → `used`, or move the row to "tried, not used". This table is copied into the README before submitting.
+Everything the platform depends on, or that helped us build it. All data is synthetic; no public or external dataset was used.
 
 | Resource | Type | Source / provider | Licence | What we use it for | Status |
 |---|---|---|---|---|---|
@@ -24,14 +24,8 @@ Add or update a row **the moment** something is used. Mark the status `planned` 
 | pytest, httpx | libraries | PyPI | MIT / BSD | Tests | used |
 | python-dotenv | library | PyPI | BSD | Reading `.env` | used |
 | Anthropic API: Claude Haiku 5.5 (`claude-haiku-5-5`) | hosted LLM API | Anthropic (paid) | provider terms | Optional plain-language wording of the evidence card, only when an operator clicks the button; guarded by a number check; templates otherwise | used (optional, on request) |
-| Claude Code | AI coding assistant | Anthropic | provider terms | Help writing code and documents | used |
-| Puku CLI / Puku Editor | AI coding tools | puku.sh (provided by the organisers) | provider terms | Help writing code (if a teammate used it) | optional |
-
-## Tried, not used in the final output
-
-| Resource | Why dropped |
-|---|---|
-| | |
+| Claude Code | AI coding assistant | Anthropic | provider terms | Help writing code, tests and documents; every change was reviewed by the team | used |
+| Puku CLI / Puku Editor | AI coding tools | puku.sh (offered by the organisers) | provider terms | Available to the team for help writing code | available |
 
 ## Random seeds
 
