@@ -4,7 +4,7 @@
 
 The judges score the operator app and case workflow at **20 points**, and they watch you drive the **live demo of Scenario B or C**. The UI is the face of everything Arif builds: if a signal isn't visible on screen, the judges won't count it.
 
-## Note (12:30): a second console exists for comparison
+## Note (12:20): a second console exists for comparison
 Arif built an operator console in `ui_arif/` (Docker: http://localhost:8502) so the team is not blocked. **Keep building yours in `ui/`**; when you are done we compare both on the same live data and keep the better one (or the best parts of each). Its tests are in `tests/test_ui_arif.py` if you want ideas for yours (AppTest against a live API server).
 
 ## Do first (10:55–11:05)
