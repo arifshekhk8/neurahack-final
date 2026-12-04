@@ -1,4 +1,4 @@
-# Saikat's brief: operator app, validation and the live demo
+# Saikat's brief: operator app and the live demo
 
 **Branch:** `saikat` · **Flow:** [team/README.md](../README.md) (push to your branch, open a PR, Arif merges) · **Deadline:** UI complete by the 15:30 freeze
 
