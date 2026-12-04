@@ -11,7 +11,7 @@ st.markdown(console.STYLES, unsafe_allow_html=True)
 with st.sidebar:
     st.title("Water Loss Command")
     actor = st.text_input("Actor name", placeholder="coordinator: Meherab").strip()
-    page = st.radio("Navigation", ["Queue", "Case"],
+    page = st.radio("Navigation", ["Queue", "Case", "Scenarios & ingest"],
                     key="page", label_visibility="collapsed")
     st.button("Refresh", width="stretch")
 
@@ -33,3 +33,5 @@ elif api.mock:
     st.info("Start the live API to use this page.")
 elif page == "Case":
     case_page.show(api, queue, actor)
+elif page == "Scenarios & ingest":
+    scenarios_page.show(api, queue)
