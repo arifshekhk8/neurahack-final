@@ -38,6 +38,11 @@ def _row(item):
     )
 
 
+def _open_case():
+    st.session_state.selected_dma = st.session_state.queue_dma
+    st.session_state.page = "Case"
+
+
 def show(queue):
     items = sorted(queue["items"], key=lambda item: item["rank"])
     if items:
@@ -51,7 +56,11 @@ def show(queue):
         )
 
         labels = {item["dma_id"]: f"#{item['rank']} {item['dma_id']} · {item['dma_name']}" for item in items}
-        st.selectbox("DMA to investigate", list(labels), format_func=labels.get, key="queue_dma")
+        picker, action = st.columns([3, 1], vertical_alignment="bottom")
+        with picker:
+            st.selectbox("DMA to investigate", list(labels), format_func=labels.get, key="queue_dma")
+        with action:
+            st.button("Open case", on_click=_open_case, width="stretch", type="primary")
     else:
         st.info("The queue has no DMAs.")
 

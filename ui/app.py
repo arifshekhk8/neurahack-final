@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from ui import console, queue_page, scenarios_page
+from ui import case_page, console, queue_page, scenarios_page
 
 
 st.set_page_config(page_title="Water Loss Command", page_icon="💧", layout="wide")
@@ -11,11 +11,11 @@ st.markdown(console.STYLES, unsafe_allow_html=True)
 with st.sidebar:
     st.title("Water Loss Command")
     actor = st.text_input("Actor name", placeholder="coordinator: Meherab").strip()
-    page = st.radio("Navigation", ["Queue"],
+    page = st.radio("Navigation", ["Queue", "Case"],
                     key="page", label_visibility="collapsed")
     st.button("Refresh", width="stretch")
 
-st.title({"Queue": "Investigation queue": "Case investigation": "Investigation map"}.get(page, page))
+st.title({"Queue": "Investigation queue", "Case": "Case investigation": "Investigation map"}.get(page, page))
 api = console.Api()
 queue = None
 try:
@@ -31,3 +31,5 @@ if page == "Queue":
     queue_page.show(queue)
 elif api.mock:
     st.info("Start the live API to use this page.")
+elif page == "Case":
+    case_page.show(api, queue, actor)
