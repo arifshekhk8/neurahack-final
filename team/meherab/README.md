@@ -1,7 +1,7 @@
 # Meherab's brief: deploy, proof and documents (+ team lead)
 
 **Branch:** `meherab` · **Flow:** [team/README.md](../README.md) (push to your branch, open a PR, Arif merges) · **Deadline:** submit by 16:40, hard stop 17:00
-**Updated 11:45** after Arif reviewed and merged your first three commits.
+**Updated 11:58** after Arif reviewed and merged all five of your commits (cherry-picked onto `main`, your name kept as author).
 
 You own 40 of the 100 rubric points directly: deployment, observability and load test (15), most of resilience (15) and documentation (10). You also own the leader jobs: talking to the organisers, scope and time calls, self-scoring, submitting.
 
@@ -12,6 +12,8 @@ You own 40 of the 100 rubric points directly: deployment, observability and load
 | 15 Docker Compose | api + ui + Postgres + Prometheus, healthchecks, Makefile | **Verified live on Arif's Mac at 11:28**: all 4 containers healthy, Prometheus target `api` UP, Scenario C works. **DB outage demo works:** `docker compose stop db` → queue served read-only, `/health` degraded, case action 503; `docker compose start db` → back in about 1 s |
 | 13 Observability | redaction, JSON event log, Prometheus metrics, middleware | Good. Arif wired the 3 gauges you defined (`nrw_db_up`, `nrw_review_required_items`, `nrw_stale_dmas`) from the API |
 | 12 Explanations | EN card, Bangla alert, guarded Claude wording | Good. Available at `GET /api/dma/{id}` (`card_en`, `alert_bn`); Claude wording only on request with `?llm=1` (it can cost money) |
+| 17 Load test | Locust 10/25/50 users, CSVs, Prometheus screenshot, LOADTEST.md | Good and honest. 0% errors, p95 29 ms at 25 users. Needs one re-run on the final code (see below) |
+| 18 Documents + CI | DATA_NOTE, RESPONSIBLE_DESIGN, DEMO_SCRIPT, CI with Postgres + compose build | Good. **CI is green on `main`** (tests on Postgres + `docker compose build`). Your branch's red run was the Postgres test-isolation bug Arif fixed at 11:42 |
 
 Nothing to fix in those. Thank you.
 
@@ -24,15 +26,15 @@ Nothing to fix in those. Thank you.
 
 ## Your remaining tasks, in this order
 
-| Order | Task in [docs/PLAN.md](../../docs/PLAN.md) | Target time | Done when |
+| Order | What | Target time | Done when |
 |---|---|---|---|
-| 1 | **Task 17: load test** + `docs/LOADTEST.md` | 11:50–12:40 | Table of p50/p95/p99, RPS and error % at 10/25/50 users, committed CSVs, one Prometheus screenshot |
-| 2 | **Task 18a: `docs/DEMO_SCRIPT.md`** (B, C, B+C) | 12:40–13:20 | Saikat can follow it click by click; uses the numbers below |
-| 3 | **Task 18b: `docs/DATA_NOTE.md`** | 13:20–14:00 | Generation method, labels, assumptions, quirks handled, limitations |
-| 4 | **Task 18c: `docs/RESPONSIBLE_DESIGN.md`** | 14:00–14:40 | Human-review boundaries, wording rules, false positives with UI screenshots |
-| 5 | **Task 18d: CI** (`.github/workflows/ci.yml`) | 14:40–15:00 | Green check on GitHub for the latest commit |
-| 6 | Rubric self-score (`docs/RULES.md` §3) | 12:15 and 15:15 | Two columns filled, weakest line named |
-| 7 | Architecture diagram as PNG for slides (paste the mermaid block from `docs/ARCHITECTURE.md` §2 into mermaid.live, export) | after 15:30 | `docs/architecture.png` |
+| 1 | **Sync**: `git fetch origin && git checkout meherab && git reset --hard origin/main` (everything of yours is on `main` now; this gives you a clean branch) | now | `git log -1` shows `c21da0a` or later |
+| 2 | **Tighten `docs/DEMO_SCRIPT.md` with the exact numbers** in the "Task 18a" section below: B gives exactly **3** unique complaints (not "2–5"), GUL confidence **0.60**, MDP **0.45**; add the "B + C together" and resilience-extras parts | 12:00–12:20 | Saikat rehearses from it without asking you anything |
+| 3 | **Rubric self-score** in `docs/RULES.md` §3 (first column) | 12:15 | Weakest line named in the chat |
+| 4 | **Screenshots for RESPONSIBLE_DESIGN** (billing spike A, heat D, viral reports B) from Saikat's UI, once his pages are merged; until then use the API JSON (`curl -s localhost:8000/api/dma/DMA-JTR-002`) | after the UI merges | 3 images in `docs/img/`, linked from the note |
+| 5 | **Re-run the load test on the final code** (`make reset && make loadtest`) and update `docs/LOADTEST.md` + `docs/LOG.md` (the detail page now runs the report NLP too; Arif measured ~24 ms per call, so it should stay well under target) | 14:30–15:00 | New table, "code under test" line updated |
+| 6 | Architecture diagram PNG for slides (mermaid.live → `docs/architecture.png`) | after 15:30 | File committed |
+| 7 | Second self-score + **submission** (method still to confirm with the organisers!) | 15:15 / by 16:40 | Confirmation screenshot in the chat |
 
 After 15:30 (freeze): final numbers into the documents, fresh-clone check with Saikat, submission.
 
