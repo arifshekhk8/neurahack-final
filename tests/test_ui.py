@@ -112,3 +112,22 @@ def test_case_shows_latest_measurements_with_flags(monkeypatch, api_url):
     latest = next(d.value for d in at.dataframe if "observed" in d.value.columns)
     first = latest.iloc[0]
     assert "stale" in first["flags"] and "00:00 UTC" in first["observed"] and first["night flow (kL/h)"] == 21.5
+
+
+def test_queue_rows_show_points_per_role(monkeypatch, api_url):
+    """From Saikat's version: every queue row shows how many priority points each role contributed."""
+    top = requests.get(api_url + "/api/queue").json()["items"][0]
+    at = run_app(monkeypatch, api_url)
+    txt = text_of(at)
+    assert f"Night flow {top['factors']['temporal']:.1f}" in txt and f"Pressure {top['factors']['hydraulic']:.1f}" in txt
+    assert f"Reports {top['factors']['reports']:.1f}" in txt and f"Impact {top['factors']['impact_uplift']:.1f}" in txt
+
+
+def test_writes_disabled_while_database_is_down(monkeypatch, api_url):
+    """From Saikat's version: replay, reset and upload are disabled in read-only mode instead of failing on click."""
+    requests.post(api_url + "/api/admin/faults", json={"target": "db", "down": True})
+    at = run_app(monkeypatch, api_url, "Scenarios")
+    assert not at.exception
+    for key in ("replay_B", "reset", "replay_BC", "ingest"):
+        assert at.button(key=key).disabled, key
+    assert any("Database unreachable" in m.value for m in at.markdown)

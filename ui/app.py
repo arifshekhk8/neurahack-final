@@ -517,6 +517,7 @@ def _replay(ids: list[str], reset_first: bool = False) -> None:
 
 
 def page_scenarios() -> None:
+    ro = bool(queue.get("read_only"))
     st.markdown("#### Replay a scenario")
     st.caption("Each replay ingests the organisers' files and moves the clock forward. Start from a reset so numbers match "
                "the demo script.")
@@ -530,19 +531,22 @@ def page_scenarios() -> None:
         live = " (live demo)" if s["id"] in ("B", "C") else ""
         c1.markdown(f"**{s['id']}{live}.** {esc(s['description'])}  \n<span class='small'>{esc(', '.join(s['files']))}"
                     f"</span>", unsafe_allow_html=True)
-        c2.button(f"Replay {s['id']}", key=f"replay_{s['id']}", use_container_width=True, on_click=_replay, args=([s["id"]],))
+        c2.button(f"Replay {s['id']}", key=f"replay_{s['id']}", use_container_width=True, on_click=_replay, args=([s["id"]],),
+                  disabled=ro)
     c1, c2 = st.columns(2)
-    c1.button("Reset to the baseline", key="reset", use_container_width=True,
+    c1.button("Reset to the baseline", key="reset", use_container_width=True, disabled=ro,
               on_click=lambda: (api_post("/api/reset"), flash("Back to the baseline (1 Dec 2025, 16:30 UTC).")))
     c2.button("Reset, then replay B and C together", key="replay_BC", use_container_width=True, on_click=_replay,
-              args=(["B", "C"], True))
+              args=(["B", "C"], True), disabled=ro)
+    if ro:
+        st.caption("Replays, resets and uploads are paused while the database is unreachable.")
 
     st.markdown("#### Upload a file")
     c1, c2 = st.columns([1, 2])
     entity = c1.selectbox("Data type", ["dma_metrics", "citizen_reports", "work_orders", "pressure_events", "dma_master",
                                         "critical_sites", "crews", "landmark_gazetteer"], key="entity")
     up = c2.file_uploader("CSV or JSON file", type=["csv", "json"], key="upload")
-    if st.button("Ingest file", key="ingest") and up is not None:
+    if st.button("Ingest file", key="ingest", disabled=ro) and up is not None:
         try:
             rep = api_post(f"/api/ingest/{entity}", files={"file": (up.name, up.getvalue())})
             (st.success if not rep["rejected"] else st.warning)(
