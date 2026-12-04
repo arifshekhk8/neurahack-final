@@ -27,6 +27,7 @@ Write a line after every milestone, validation run and decision. The README, doc
 | 14:26 | Grafana added with a provisioned 12-panel dashboard (:3000, no login) | Brief recommends Prometheus/Grafana-style tooling | Arif |
 | 14:40 | All four gaps closed; screenshots, demo script, README refreshed | | Arif |
 | 14:36 | Fresh-clone test repeated with Grafana: no .env, health ok, console 8501, Grafana dashboard provisioned, Prometheus ready, replay B → DHN low + review, Banglish alert served | Compose changed, so re-verified | Arif |
+| 15:00 | Real Claude calls verified: the explanation silently fell back to the template because Haiku 5.5 used the whole 400-token budget on thinking; fixed (effort low, 2000 tokens, no cached failures, prompt tweak). GUL and DHN explanations in 5-7 s, grounded and guard-checked | Found while answering 'are we using the API key?' | Arif |
 
 ## Milestones and checkpoints
 
@@ -60,4 +61,4 @@ Write a line after every milestone, validation run and decision. The README, doc
 
 | Time | Model | Calls | What for | Cost | Running total |
 |---|---|---|---|---|---|
-| | | | | | |
+| 15:00 | claude-haiku-5-5 | 5 | debugging + verifying the explanation feature | < $0.01 | < $0.01 |
