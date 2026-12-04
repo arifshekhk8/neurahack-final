@@ -85,13 +85,13 @@ def test_assign_case_from_the_console(monkeypatch, api_url):
     at = run_app(monkeypatch, api_url, "Case")
     at.session_state["dma"] = "DMA-GUL-014"
     at.run()
-    at.text_input(key="actor").input("coordinator: Meherab")
+    at.text_input(key="actor").input("coordinator-1")
     at.text_input(key="owner").input("crew_lead_night")
     at.button(key="do_action").click().run()
     assert not at.exception
     case = next(c for c in requests.get(api_url + "/api/cases").json() if c["dma_id"] == "DMA-GUL-014")
     assert case["status"] == "assigned" and case["owner"] == "crew_lead_night"
-    assert case["audit"][0]["actor"] == "coordinator: Meherab"
+    assert case["audit"][0]["actor"] == "coordinator-1"
 
 
 def test_fault_switch_from_health_page(monkeypatch, api_url):
@@ -131,3 +131,21 @@ def test_writes_disabled_while_database_is_down(monkeypatch, api_url):
     for key in ("replay_B", "reset", "replay_BC", "ingest"):
         assert at.button(key=key).disabled, key
     assert any("Database unreachable" in m.value for m in at.markdown)
+
+
+def test_analyst_documents_a_false_positive(monkeypatch, api_url):
+    """Brief §4: the NRW analyst documents false positives. Resolving with an outcome is recorded in the audit."""
+    cid = next(c for c in requests.get(api_url + "/api/cases").json() if c["dma_id"] == "DMA-GUL-014")["case_id"]
+    for body in ({"action": "assign", "actor": "coordinator-1", "owner": "nrw_analyst"},
+                 {"action": "acknowledge", "actor": "nrw_analyst"}, {"action": "start", "actor": "nrw_analyst"}):
+        requests.post(f"{api_url}/api/cases/{cid}/actions", json=body).raise_for_status()
+    at = run_app(monkeypatch, api_url, "Case")
+    at.session_state["dma"] = "DMA-GUL-014"
+    at.run()
+    at.text_input(key="actor").input("nrw_analyst")
+    at.selectbox(key="outcome").select("False positive: billing mistake")
+    at.button(key="do_action").click().run()
+    assert not at.exception
+    case = requests.get(f"{api_url}/api/cases/{cid}").json()
+    assert case["status"] == "resolved"
+    assert case["audit"][-1]["note"].startswith("Outcome: False positive: billing mistake")
