@@ -3,7 +3,7 @@ import json
 import pytest
 from conftest import PACK, count
 
-from nrw import cases
+from nrw import cases, db
 
 
 @pytest.fixture
@@ -103,3 +103,30 @@ def test_export_audit(synced):
     cases.apply_action(synced, cid, "assign", "coordinator", owner="crew_lead_night")
     assert "coordinator" in cases.export_audit(synced, "csv").splitlines()[1]
     assert json.loads(cases.export_audit(synced, "json"))[0]["case_id"] == cid
+
+
+def _close(engine, cid, outcome="Leak found and repaired"):
+    cases.apply_action(engine, cid, "assign", "coordinator-1", owner="crew_lead_night", crew_id="CREW-N1")
+    for a in ("acknowledge", "start", "resolve"):
+        cases.apply_action(engine, cid, a, "crew_lead_night")
+    cases.apply_action(engine, cid, "close", "coordinator-1", note=f"Outcome: {outcome}.")
+
+
+def test_closed_case_not_reopened_until_new_data(synced, result):
+    cid = gul_case(synced)["case_id"]
+    _close(synced, cid)
+    cases.sync_cases(synced, result.items)                       # same data: no new case
+    assert [c["case_id"] for c in cases.list_cases(synced) if c["dma_id"] == "DMA-GUL-014"] == [cid]
+    db.set_as_of(synced, "2025-12-02T06:00:00Z")                 # new readings arrive later and still look bad
+    cases.sync_cases(synced, result.items)
+    assert "CASE-DMA-GUL-014-2" in [c["case_id"] for c in cases.list_cases(synced)]
+
+
+def test_case_overview_reports_handled_and_assigned(synced):
+    gul = gul_case(synced)["case_id"]
+    mdp = next(c for c in cases.list_cases(synced) if c["dma_id"] == "DMA-MDP-007")["case_id"]
+    cases.apply_action(synced, mdp, "assign", "coordinator-1", owner="crew_lead_night", crew_id="CREW-N1")
+    _close(synced, gul, "False positive: billing mistake")
+    ov = cases.case_overview(synced)
+    assert ov["DMA-GUL-014"]["handled"] and ov["DMA-GUL-014"]["outcome"] == "False positive: billing mistake"
+    assert ov["DMA-MDP-007"]["status"] == "assigned" and ov["DMA-MDP-007"]["crew_id"] == "CREW-N1"

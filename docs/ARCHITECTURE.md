@@ -282,7 +282,7 @@ Humans decide: dispatch tonight or not; excavate or not.
 | `POST /api/scenarios/{A-E}/replay`, `POST /api/reset`, `GET /api/state` | replay clock and status |
 | `POST /api/admin/faults` `{target, down}`, `GET /api/admin/faults` | fault switches for the resilience demo (`temporal`, `hydraulic`, `reports`, `impact`, `fusion`, `llm`, `db`) |
 
-The **View as** switch opens the Operator, Control Room, Crew and NRW Analyst dashboards for the local demo. The Control Room receives a pending task when a case is flagged for manual review. Review decisions have a separate lifecycle and a shared case audit. A reviewer can manually hand off work to a crew after resolving the review. Crew acceptance, progress and resolution update the field case. A rejection with a reason returns the case to the operator for reassignment. Analyst findings record evidence and false positives in the audit for later inspection.
+The **View as** switch opens the Operator, Control Room, Crew and NRW Analyst dashboards for the local demo. The Control Room receives a pending task when a case is flagged for manual review. Review decisions have a separate lifecycle and a shared case audit. A reviewer can manually hand off work to a crew after resolving the review. Crew acceptance, progress and resolution update the field case. A rejection with a reason returns the case to the operator for reassignment. Returned and resolved cases release the crew slot. Analyst findings record evidence and false positives in the audit alongside the case's closure decision.
 
 ## 14. Resilience and observability
 

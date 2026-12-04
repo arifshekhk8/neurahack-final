@@ -129,7 +129,11 @@ class Service:
     def refresh(self) -> QueueResult:
         with self.lock:
             state = load_state(self.engine, self.settings.data_pack)
-            res = run_pipeline(state, self.open_case_counts())
+            try:
+                info = cases.case_overview(self.engine)
+            except DBAPIError:
+                info = {}
+            res = run_pipeline(state, self.open_case_counts(), info)
             self.after_fusion(res)
             self.snapshot = res
             self.snapshot_at = res.as_of

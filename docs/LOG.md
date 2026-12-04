@@ -67,3 +67,8 @@ Write a line after every milestone, validation run and decision. The README, doc
 
 - Added a view switch for Operator, Control Room, Crew and NRW Analyst. Manual reviews, field assignments and analyst findings share the case audit. Named users can return tasks with a reason and hand work off to a crew.
 - All 129 tests passed. The running Docker console rendered all four views and loaded the pending review from the existing PostgreSQL database.
+
+## Role dashboard integration with `main` at `634f4b8`
+
+- Kept the new console layout, case reopening rules and map zoom alongside the four role dashboards. Returned and resolved work releases crew capacity, and closure summaries continue to show the closure action after later analyst findings.
+- All 134 tests passed. The rebuilt Docker console rendered all four views and loaded the saved replay from PostgreSQL. Prometheus and Grafana remained available.

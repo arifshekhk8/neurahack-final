@@ -49,6 +49,11 @@ class TransitionError(Exception):
     """The action is not allowed from the case's current status (or someone else changed it first)."""
 
 
+def _ts(x: str):
+    import pandas as pd
+    return pd.Timestamp(x)
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -90,6 +95,10 @@ def sync_cases(engine: Engine, items: list[QueueItem]) -> None:
                 case_id = existing["case_id"]
                 c.execute(update(cases).where(cases.c.case_id == case_id).values(**fields))
             elif it.priority >= OPEN_PRIORITY or it.review_required:
+                last = c.execute(select(cases).where(cases.c.dma_id == it.dma_id).order_by(cases.c.updated_at.desc())
+                                 ).mappings().first()
+                if last is not None and last["status"] == "closed" and _ts(as_of) <= _ts(last["updated_at"]):
+                    continue  # Wait for readings after the case was closed.
                 n = len(c.execute(select(cases.c.case_id).where(cases.c.dma_id == it.dma_id)).all()) + 1
                 case_id = f"CASE-{it.dma_id}-{n}"
                 c.execute(cases.insert().values(case_id=case_id, dma_id=it.dma_id, status="new",
@@ -275,6 +284,35 @@ def list_cases(engine: Engine) -> list[dict]:
     with engine.connect() as c:
         ids = [r[0] for r in c.execute(select(cases.c.case_id).order_by(cases.c.priority.desc()))]
     return [get_case(engine, i) for i in ids]
+
+
+ACTIVE = {"assigned", "acknowledged", "in_progress", "escalated", "resolved"}
+
+
+def case_overview(engine: Engine) -> dict[str, dict]:
+    """Latest case per DMA, with its closure outcome or crew handoff state."""
+    cases, audit, _ = _tables()
+    as_of = _ts(db.get_as_of(engine))
+    out: dict[str, dict] = {}
+    with engine.connect() as c:
+        rows = c.execute(select(cases).order_by(cases.c.updated_at)).mappings().all()
+        for r in rows:  # later rows overwrite earlier ones, so the newest case per DMA wins (open beats closed below)
+            cur = out.get(r["dma_id"])
+            if cur and cur["status"] != "closed" and r["status"] == "closed":
+                continue
+            last = None
+            actions = {"closed": ("close",), "escalated": ("reject", "escalate")}.get(r["status"])
+            if actions:
+                last = c.execute(select(audit.c.action, audit.c.note).where(
+                    audit.c.case_id == r["case_id"], audit.c.action.in_(actions),
+                ).order_by(audit.c.id.desc()).limit(1)).mappings().first()
+            note = (last["note"] or "") if last and last["action"] == "close" else ""
+            outcome = note.split("Outcome:", 1)[1].split(".")[0].strip() if "Outcome:" in note else ""
+            out[r["dma_id"]] = {"case_id": r["case_id"], "status": r["status"], "owner": r["owner"],
+                                "crew_id": r["crew_id"], "updated_at": r["updated_at"], "outcome": outcome,
+                                "crew_returned": bool(last and last["action"] == "reject"),
+                                "handled": r["status"] == "closed" and as_of <= _ts(r["updated_at"])}
+    return out
 
 
 def export_audit(engine: Engine, fmt: str = "csv") -> str:
