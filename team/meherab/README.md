@@ -5,6 +5,9 @@
 
 You own 40 of the 100 rubric points directly: deployment, observability and load test (15), most of resilience (15) and documentation (10). You also own the leader jobs: talking to the organisers, scope and time calls, self-scoring, submitting.
 
+## Status (12:55)
+All remaining items in the table below were finished by Arif: demo script with exact numbers, screenshots in the responsible-design note, load-test re-run on the final code, self-score, README. What is left for the team: confirm the submission method with the organisers, submit, and the presentation.
+
 ## ✅ Done and merged into `main`
 
 | Task | What | Review result |

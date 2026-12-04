@@ -4,6 +4,9 @@
 
 The judges score the operator app and case workflow at **20 points**, and they watch you drive the **live demo of Scenario B or C**. The UI is the face of everything Arif builds: if a signal isn't visible on screen, the judges won't count it.
 
+## Status (12:55)
+The team chose the leak priority console (option A). It is now the single UI in `ui/` on port 8501 and includes three ideas from your version (latest-measurements table, per-role points on each row, disabled writes while the DB is down). Your PR #1 is merged, so your commits stay in the history (merge `117bcd3`). All build work is finished; the demo is in `docs/DEMO_SCRIPT.md`.
+
 ## Note (12:20): a second console exists for comparison
 Arif built an operator console in `ui_arif/` (Docker: http://localhost:8502) so the team is not blocked. **Keep building yours in `ui/`**; when you are done we compare both on the same live data and keep the better one (or the best parts of each). Its tests are in `tests/test_ui_arif.py` if you want ideas for yours (AppTest against a live API server).
 
