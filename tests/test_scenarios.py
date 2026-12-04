@@ -37,7 +37,7 @@ def test_scenario_b_report_flood(engine, settings):
     dhn = item(res, "DMA-DHN-003")
     assert res.as_of == "2025-12-01T18:00:00Z"
     assert dhn.review_required and dhn.confidence_band == "low"
-    assert "R1_reports_without_hydraulic" in dhn.rules_fired and dhn.conflicts
+    assert "R1_reports_without_hydraulic" in dhn.rules_fired and "(3 unique complaints)" in " ".join(dhn.conflicts)
     assert dhn.next_step.startswith("Verify")
     assert not (dhn.crew_plan or "").startswith("CREW-N1")
     assert top2(res) == {"DMA-MDP-007", "DMA-GUL-014"}

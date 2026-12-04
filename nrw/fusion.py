@@ -84,7 +84,7 @@ def _fuse_one(dma: str, outs: dict[str, dict[str, RoleOutput]], state: WorldStat
         uniq = _ev(rep, "unique_complaints")
         nf = _ev(tem, "night_flow_kl_h")
         conflicts.append(
-            f"Citizen reports point to a supply problem ({uniq.value if uniq else 'several'} unique complaints) but the "
+            f"Citizen reports point to a supply problem ({f'{uniq.value:g}' if uniq else 'several'} unique complaints) but the "
             f"meters are flat (night flow {nf.value if nf else '?'} vs baseline {nf.baseline if nf else '?'} kL/h) and the "
             f"live pressure feed shows nothing unusual.")
         human += ["Whether the reports describe a real supply problem", "Whether to send a pressure survey next shift"]
