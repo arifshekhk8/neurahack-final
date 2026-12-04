@@ -38,7 +38,7 @@ ACTION_LABEL = {"assign": "Assign", "acknowledge": "Acknowledge", "start": "Star
 DONE_LABEL = {"assign": "assigned", "acknowledge": "acknowledged", "start": "started", "escalate": "escalated",
               "resolve": "marked resolved", "close": "closed"}
 
-st.set_page_config(page_title="Leak priority console", page_icon="💧", layout="wide")
+st.set_page_config(page_title="Leak priority console", page_icon="💧", layout="wide", initial_sidebar_state="expanded")
 
 CSS = """
 <style>
@@ -55,7 +55,8 @@ CSS = """
 .stApp [data-testid="stSidebar"] { background: #DCE6EC; }
 .stApp [data-testid="stSidebar"] * { color: var(--ink); }
 .stApp header[data-testid="stHeader"] { background: var(--paper); }
-.stApp [data-testid="stToolbar"] { display: none; }
+.stApp [data-testid="stAppDeployButton"], .stApp [data-testid="stMainMenu"] { display: none; }
+.stApp div[role="radiogroup"][aria-label="Page"] label { font-size: 1.05rem; }
 h1, h2, h3 { font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; color: var(--ink); letter-spacing: -0.01em; }
 .clock { font-size: 1.05rem; color: var(--ink); margin: -0.4rem 0 0.6rem 0; }
 .clock b { font-size: 1.35rem; }
@@ -167,9 +168,10 @@ for k, v in {"page": "Queue", "dma": None, "actor": ""}.items():
 
 with st.sidebar:
     st.markdown("### Leak priority console")
-    st.radio("Go to", PAGES, key="page")
     st.text_input("Your name (recorded in the audit)", key="actor", placeholder="e.g. coordinator: Meherab")
     st.caption("The system suggests; people decide. Nothing is dispatched automatically.")
+
+st.radio("Page", PAGES, key="page", horizontal=True, label_visibility="collapsed")
 
 try:
     queue = api_get("/api/queue")
@@ -301,7 +303,8 @@ def _case_panel(dma: str, read_only: bool) -> None:
         if st.button(ACTION_LABEL[action], key="do_action", type="primary"):
             actor = (st.session_state.get("actor") or "").strip()
             if not actor:
-                st.warning("Enter your name in the sidebar first; every action is recorded in the audit.")
+                st.warning("Enter your name in the sidebar first (open it with the » arrow at the top left); every "
+                           "action is recorded in the audit.")
             else:
                 body = {"action": action, "actor": actor, "note": st.session_state.get("note", ""),
                         "expected_status": case["status"]}
