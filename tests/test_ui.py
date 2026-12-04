@@ -229,3 +229,41 @@ def test_human_check_box_clears_once_a_person_has_reviewed(monkeypatch, api_url)
     case_at.session_state["dma"] = "DMA-DHN-003"
     case_txt = text_of(case_at.run())
     assert "Human check done" in case_txt and "Needs a human check</span>" not in case_txt
+
+
+def test_control_room_and_crew_record_an_outcome_when_resolving(monkeypatch, api_url):
+    """Like the operator's Case page, resolving in the Control Room and Crew views asks what was found."""
+    requests.post(api_url + "/api/scenarios/B/replay").raise_for_status()
+    review, = requests.get(api_url + "/api/manual-reviews").json()
+    cid = review["case_id"]
+    for action in ("accept", "start"):
+        review = requests.post(f"{api_url}/api/cases/{cid}/manual-review", json={
+            "action": action, "actor": "control-room-1", "expected_revision": review["revision"]}).json()
+
+    at = run_app(monkeypatch, api_url)
+    at.radio(key="dashboard_role").set_value("Control Room").run()
+    next(w for w in at.text_input if w.label == "Your name or role").input("control-room-1")
+    next(w for w in at.radio if w.label == "Update status").set_value("resolve")
+    next(w for w in at.selectbox if w.label.startswith("Outcome")).set_value("False positive: copied or viral reports")
+    next(b for b in at.button if b.label == "Save review update").click().run()
+    assert not at.exception and not at.error
+    review, = requests.get(api_url + "/api/manual-reviews").json()
+    assert review["status"] == "resolved" and review["note"].startswith("Outcome: False positive: copied or viral reports.")
+
+    requests.post(f"{api_url}/api/cases/{cid}/actions", json={"action": "assign", "actor": "control-room-1",
+                  "owner": "crew_lead_night", "crew_id": "CREW-N1"}).raise_for_status()
+    for action, frm in (("acknowledge", "assigned"), ("start", "acknowledged")):
+        requests.post(f"{api_url}/api/cases/{cid}/crew-actions", json={"action": action, "actor": "crew_lead_night",
+                      "crew_id": "CREW-N1", "expected_status": frm}).raise_for_status()
+    at.radio(key="dashboard_role").set_value("Crew").run()
+    at.selectbox(key="crew_dashboard_case").set_value(cid).run()
+    next(w for w in at.text_input if w.label == "Your name or role").input("crew_lead_night")
+    next(w for w in at.radio if w.label == "Update status").set_value("resolve")
+    next(w for w in at.selectbox if w.label.startswith("Outcome")).set_value("No leak found")
+    next(b for b in at.button if b.label == "Save crew update").click().run()
+    assert not at.exception and not at.error
+    case = requests.get(f"{api_url}/api/cases/{cid}").json()
+    assert case["status"] == "resolved" and case["audit"][-1]["note"].startswith("Outcome: No leak found.")
+    at.radio(key="dashboard_role").set_value("NRW Analyst").run()
+    fp = next(m for m in at.metric if m.label == "False positives documented")
+    assert fp.value == "1"          # the reviewer's 'copied or viral reports' outcome counts too

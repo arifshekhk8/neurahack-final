@@ -53,9 +53,9 @@ If someone else changed the case first, the console says so instead of overwriti
 | View | Who it is for | Try this |
 |---|---|---|
 | **Operator** | Control-room coordinator | The five tabs used above |
-| **Control Room** | Reviewer of uncertain cases | After scenario B, DHN-003 is in the **review inbox**. Accept it, start it, then resolve it. Back on Priorities, DHN-003 now shows **Human check done** and the "Needs a human check" box is empty. A resolved review can be handed to a crew |
-| **Crew** | Crew / leak-detection lead | Pick `CREW-N1` to see **my jobs**: why this area was chosen, where it is on the map with nearby schools and clinics, and buttons to accept, start, resolve or **return it with a reason** |
-| **NRW Analyst** | Analyst who checks the signals | Pick a case, read the evidence and the measurements, and **record a finding** such as *False positive: copied or viral reports*. The finding goes into the audit trail; the page counts documented false positives |
+| **Control Room** | Reviewer of uncertain cases | After scenario B, DHN-003 is in the **review inbox**. Accept it, start it, then resolve it with an **outcome** such as *Signals look real: send a crew* or *False positive: copied or viral reports*. Back on Priorities, DHN-003 now shows **Human check done** and the "Needs a human check" box is empty. A resolved review can be handed to a crew |
+| **Crew** | Crew / leak-detection lead | Pick `CREW-N1` to see **my jobs**: why this area was chosen, where it is on the map with nearby schools and clinics, and buttons to accept, start, resolve with **what was found** (for example *No leak found*) or **return it with a reason** |
+| **NRW Analyst** | Analyst who checks the signals | Pick a case, read the evidence and the measurements, and **record a finding** such as *False positive: copied or viral reports*. The finding goes into the audit trail; the page counts every documented false positive, including those from the crew and the control room |
 
 ## 6. When things break
 

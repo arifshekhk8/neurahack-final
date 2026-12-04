@@ -16,6 +16,13 @@ CREW_ACTIONS = {
     "in_progress": {"resolve": "Resolved", "reject": "Reject"},
 }
 CREW_STATUS = {"acknowledged": "Accepted", "escalated": "Returned to operator"}
+# What the crew found on site (same list as the operator's Case page) and what the control-room reviewer decided.
+CREW_OUTCOMES = ["Leak found and repaired", "No leak found", "False positive: billing mistake",
+                 "False positive: hot-weather demand", "False positive: copied or viral reports",
+                 "Data problem (sensor or feed)", "Other (see note)"]
+REVIEW_OUTCOMES = ["Signals look real: send a crew", "False positive: copied or viral reports",
+                   "False positive: billing mistake", "False positive: hot-weather demand",
+                   "Data problem (sensor or feed)", "Needs more evidence", "Other (see note)"]
 FINDINGS = {
     "suspected_loss": "Signals support suspected loss",
     "inconclusive": "Needs more evidence",
@@ -53,16 +60,23 @@ def _case_summary(case, item):
                 st.write(text)
 
 
-def _actions(form_key, actions, button, actor_hint):
+def _actions(form_key, actions, button, actor_hint, outcomes=None):
     with st.form(form_key):
         actor = st.text_input("Your name or role", placeholder=actor_hint)
         action = st.radio("Update status", list(actions), format_func=actions.get, horizontal=True)
+        outcome = None
+        if outcomes and "resolve" in actions:
+            outcome = st.selectbox(f"Outcome (saved when you choose {actions['resolve']})", outcomes,
+                                   help="Pick a 'False positive' outcome when the alarm turned out not to be a leak.")
         note = st.text_area("Note", placeholder="Include the reason if rejecting.")
         if st.form_submit_button(button, type="primary"):
             if not actor.strip():
                 st.error("Enter your name or role to save the decision.")
             else:
-                return {"actor": actor.strip(), "action": action, "note": note.strip()}
+                note = note.strip()
+                if action == "resolve" and outcome:
+                    note = f"Outcome: {outcome}." + (f" {note}" if note else "")
+                return {"actor": actor.strip(), "action": action, "note": note}
     return None
 
 
@@ -129,7 +143,7 @@ class RoleDashboards:
                 st.write(review["note"])
             if cid in active:
                 update = _actions(f"review_{cid}_{review['revision']}", REVIEW_ACTIONS[review["status"]],
-                                  "Save review update", "control-room-1")
+                                  "Save review update", "control-room-1", REVIEW_OUTCOMES)
                 if update:
                     result = self.post(case_path(case) + "/manual-review",
                                        {**update, "expected_revision": review["revision"]})
@@ -188,7 +202,8 @@ class RoleDashboards:
             self.show_map(case["dma_id"])
 
         if actions := CREW_ACTIONS.get(case["status"]):
-            update = _actions(f"crew_{cid}_{case['status']}", actions, "Save crew update", case["owner"] or crew)
+            update = _actions(f"crew_{cid}_{case['status']}", actions, "Save crew update", case["owner"] or crew,
+                              CREW_OUTCOMES)
             if update:
                 self.post(case_path(case) + "/crew-actions", {
                     **update, "crew_id": crew, "expected_status": case["status"],
@@ -202,7 +217,8 @@ class RoleDashboards:
         left, middle, right = st.columns(3)
         left.metric("Cases available for analysis", len(cases))
         middle.metric("Analyst findings", len(findings))
-        right.metric("False positives documented", sum(a["note"].startswith("Outcome: False positive") for a in findings))
+        right.metric("False positives documented", sum((a["note"] or "").startswith("Outcome: False positive")
+                                                     for case in cases.values() for a in case["audit"]))
         if not cases:
             st.info("Cases appear here when the queue identifies an area that needs attention.")
             return

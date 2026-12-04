@@ -7,7 +7,7 @@ Section numbers refer to the organisers' problem statement. ✅ = built and visi
 | User and need | How we meet it | Status |
 |---|---|---|
 | Control-room coordinator: ranked priorities, confidence, assign cases | Priorities page: tonight's crew plan, ranked list with confidence and "needs a human check"; Case page: assign with owner and crew. **Control Room** view: inbox of cases that need a manual review, then hand-off to a crew | ✅ |
-| Crew / leak-detection lead: why this site, where, update status | **Crew** view: my jobs, "why this area was selected", map with nearby sites, accept / start / resolve, or return with a reason. Also on the Case page | ✅ |
+| Crew / leak-detection lead: why this site, where, update status | **Crew** view: my jobs, "why this area was selected", map with nearby sites, accept / start / resolve with what was found, or return with a reason. Also on the Case page | ✅ |
 | NRW analyst: validate signals, **document false positives** | **NRW Analyst** view: evidence card and measurements, then a recorded finding (false positive: billing / hot weather / copied reports, data problem, needs more evidence). Resolve/close also asks for an outcome. Both go into the audit and the CSV export | ✅ |
 | Show ownership on a high-priority case (sent to, owner, next step, status) | Case panel shows owner, crew, next step, status and the audit trail | ✅ |
 
