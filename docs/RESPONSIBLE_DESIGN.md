@@ -28,19 +28,23 @@ The platform **suggests**; people decide. It ranks where to look first, shows th
 2. **Demand surge (heat).** Hot days raise consumption and inflow together (MDP-007 on 29 Nov). Night flow stays flat, so it is not a leak. When a leak and heat happen together (Scenario D) the card tells both stories and the demand part is not counted as loss.
 3. **Viral or duplicate reports.** Ten posts about one complaint, several without `duplicate_of` and some without an area hint (Scenario B). We cluster them into unique complaints, give social media a lower weight, and with flat meters ask for verification first.
 
-### What the operator sees (screenshots from the console, 12:50)
+### What the operator sees (screenshots from the simplified console, 14:35)
 
-**Billing spike (Scenario A):** JTR-002 is labelled *billing artifact (not a loss)*, needs review, and goes to a meter/billing data review with no crew.
+**Billing spike (Scenario A):** JTR-002 reads *"Billing mistake, not a leak"*, needs a human check, and goes to a meter/billing data review with no crew.
 
 ![Scenario A: billing artifact, no crew](img/scenario_a_billing_artifact.png)
 
-**Viral reports (Scenario B):** DHN-003 has low confidence (hatched bar), needs review, and the next step is *Verify first*. The only night crew stays on the two real leaks.
+**Viral reports (Scenario B):** DHN-003 reads *"Many complaints, but meters and pressure look normal: check before sending anyone"*, low confidence (striped bar), and gets no crew. The only night crew's two jobs stay on the two real leaks.
 
 ![Scenario B: report flood goes verification-first](img/scenario_b_viral_reports.png)
 
-**Stale feed (Scenario C):** GUL-014 keeps its last readings but confidence is capped at 0.60, and the *What we don't know* box shows when the feed stopped and how old the data is.
+**Stale feed (Scenario C):** GUL-014's case page explains what is happening in plain words, keeps its last readings, caps confidence at 0.60 and lists *what we're not sure about* (feed stale since 14:32 UTC, 3 h 28 min old).
 
-![Scenario C: stale pressure feed, capped confidence](img/scenario_c_stale_feed.png)
+![Scenario C: stale pressure feed, capped confidence](img/scenario_c_stale_feed.jpg)
+
+### Documenting false positives (NRW analyst)
+
+When a case is resolved or closed, the console asks for an **outcome**: leak found and repaired, no leak found, *false positive: billing mistake*, *false positive: hot-weather demand*, *false positive: copied or viral reports*, data problem, or other. The outcome is written into the audit trail (`note` starts with `Outcome: ...`) and exported with it, so false positives are counted, not forgotten.
 
 ## Personal data
 
